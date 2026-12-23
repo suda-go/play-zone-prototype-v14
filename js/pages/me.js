@@ -453,6 +453,8 @@
             <button class="cell" data-act="seed"><span class="cell-ic">${UI.ic('users', 20)}</span><span class="cell-main">填充示例好友<small>变成有好友、好友申请、聊天记录和官方消息的老用户</small></span>${UI.ic('right', 18, 'cell-arrow')}</button>
             <button class="cell" data-act="invite"><span class="cell-ic">${UI.ic('gamepad', 20)}</span><span class="cell-main">模拟被好友邀请<small>需要先有在线好友</small></span>${UI.ic('right', 18, 'cell-arrow')}</button>
             <button class="cell" data-act="nextDay"><span class="cell-ic">${UI.ic('calendar', 20)}</span><span class="cell-main">跳到下一天<small>现在是第 ${Store.s.day} 天；签到、任务刷新，昵称冷却减 1 天</small></span>${UI.ic('right', 18, 'cell-arrow')}</button>
+            <button class="cell" data-act="skipBreak"><span class="cell-ic">${UI.ic('calendar', 20)}</span><span class="cell-main">跳过 1 天且今天没玩（演示断签）<small>今天没打完一局，直接到下一天：已签天数清零，进任务中心弹“签到已重置”</small></span>${UI.ic('right', 18, 'cell-arrow')}</button>
+            <button class="cell" data-act="nextDayPlayed"><span class="cell-ic">${UI.ic('calendar', 20)}</span><span class="cell-main">跳到下一天（今天已玩过）<small>先算今天打完一局，再到下一天：连续签到不断（今天没领的奖励作废）</small></span>${UI.ic('right', 18, 'cell-arrow')}</button>
             <button class="cell" data-act="signPlayed"><span class="cell-ic">${UI.ic('calendar', 20)}</span><span class="cell-main">模拟今天已打完一局<small>${Store.signPlayed() ? '今天已算打完一局，可以去任务中心签到' : '不用真的打一局，直接解锁今天的签到'}</small></span>${UI.ic('right', 18, 'cell-arrow')}</button>
             <button class="cell" data-act="coins"><span class="cell-ic">${UI.cur('coins', 20)}</span><span class="cell-main">金币清零<small>用于演示“金币不足”和免费补助</small></span>${UI.ic('right', 18, 'cell-arrow')}</button>
             <button class="cell" data-act="aidReset"><span class="cell-ic">${UI.ic('gift', 20)}</span><span class="cell-main">重置今天的免费补助次数<small>${aid}</small></span>${UI.ic('right', 18, 'cell-arrow')}</button>
@@ -508,6 +510,20 @@
       },
       invite: () => { if (window.Social && Social.simInvite) Social.simInvite(); else UI.toast('演示不包含邀请'); },
       nextDay: () => { Store.nextDay(); App.refresh('settings'); UI.toast(`已跳到第 ${Store.s.day} 天`); },
+      // 演示断签：今天一局都没打（清掉今天的达成），直接跨天
+      skipBreak: () => {
+        if (Store.s.signPlayedDay === Store.s.day) Store.s.signPlayedDay = 0;
+        Store.nextDay();
+        App.refresh('settings');
+        UI.toast(`已跳到第 ${Store.s.day} 天（昨天没玩）`);
+      },
+      // 演示连续：先算今天打完一局，再跨天
+      nextDayPlayed: () => {
+        Store.s.signPlayedDay = Store.s.day;
+        Store.nextDay();
+        App.refresh('settings');
+        UI.toast(`已跳到第 ${Store.s.day} 天（昨天已打完一局）`);
+      },
       signPlayed: () => {
         Store.s.signPlayedDay = Store.s.day;
         Store.save();

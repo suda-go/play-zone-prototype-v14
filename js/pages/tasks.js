@@ -23,6 +23,7 @@
   }
   /* ---------- B3 7 日签到（任务列表顶部，入口是大厅顶栏的日历按钮） ---------- */
   function signCard() {
+    Store.signSync();
     const s = Store.s;
     const can = Store.canSign();
     const signedToday = s.sign.last === s.day;
@@ -32,7 +33,8 @@
       const st = i < s.sign.count ? 'is-done' : i === s.sign.count ? (pending ? 'is-today' : 'is-next') : '';
       const it = UI.items(r);
       const main = it[0];
-      const label = i < s.sign.count ? '已领取' : i === s.sign.count ? (pending ? '今天' : '明天') : `第${i + 1}天`;
+      const missed = i < s.sign.count && s.sign.miss && s.sign.miss[i]; // 达成了但没领：奖励作废，仍算已签到
+      const label = missed ? '已签到' : i < s.sign.count ? '已领取' : i === s.sign.count ? (pending ? '今天' : '明天') : `第${i + 1}天`;
       if (i === 6) {
         return `<button class="sign-day sign-big ${st}" data-act="sign" data-i="6">
           <span class="sign-d">第7天 · 大奖</span>
@@ -45,11 +47,12 @@
         <span class="sign-d">${label}</span>
         <span class="sign-ic">${main.icon}</span>
         <b>${main.short}</b>
+        ${missed ? '<small class="sign-miss">未领取</small>' : ''}
         <i class="sign-check">${UI.ic('check', 18)}</i>
       </button>`;
     };
     return `<div class="tk-sign card">
-      <div class="tk-sign-hd"><h2>7日签到</h2><span>已签到${s.sign.count}/7天</span></div>
+      <div class="tk-sign-hd"><h2>7日签到</h2><span>已连续签到 ${s.sign.count} 天</span></div>
       <div class="sign-grid">${[0, 1, 2, 3, 4, 5, 6].map(cell).join('')}</div>
       ${can ? `<button class="btn btn-orange btn-lg btn-block tk-sign-btn" data-act="sign">签到 · 第${s.sign.count + 1}天</button>`
     : signedToday ? '<button class="btn is-disabled btn-lg btn-block tk-sign-btn" data-act="sign">今天已签到</button>'
@@ -155,6 +158,14 @@
   window.Tasks = { go, claim: claimTask, streakToast };
 
   App.page('tasks', {
+    // 断签后第一次进任务中心：弹一次提示（s.signBroke 刚断签标记，弹完清掉）
+    async shown() {
+      Store.signSync();
+      if (!Store.s.signBroke) return;
+      Store.s.signBroke = false;
+      Store.save();
+      await UI.dialog({ title: '签到已重置', text: '昨天没有玩游戏，签到天数已重置，从第 1 天重新开始', x: false, buttons: [{ label: '知道了', key: 'ok' }] });
+    },
     render(el) {
       el.innerHTML = `<div class="tk-bg"></div>
         ${UI.nav({ title: '任务中心', right: `<div class="nav-chips">${UI.chips(['coins'], { plus: false })}</div>` })}

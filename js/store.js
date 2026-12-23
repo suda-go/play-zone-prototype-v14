@@ -293,8 +293,38 @@
 
   /* ---------- 签到 ---------- */
   // 1.1：玩一局游戏才算签到。signPlayedDay = 最近一次有效对局所在的 day（跨天自然失效）
-  const signPlayed = () => s.signPlayedDay === s.day;
+  const signPlayed = () => { signSync(); return s.signPlayedDay === s.day; };
   const canSign = () => signPlayed() && s.sign.last !== s.day && s.sign.count < 7;
+  /**
+   * 1.2 连续签到：每天结束时判定（nextDay 和 s.day 变化都会走 signSync，补齐 signSeen → day 之间的每一天）
+   * 字段：s.sign.count 已连续签到天数（含“达成但没领”的天）、s.sign.last 最近领取日、s.sign.got[i] 实际到账奖励、
+   *       s.sign.miss[i] 第 i+1 天达成了但没领（奖励作废，格子显示“已签到 / 未领取”）、
+   *       s.signPlayedDay 最近一次“打完一局”（达成）的 day、s.signLog[day] = { played, claimed } 已结算日的记录、
+   *       s.signSeen 已结算到哪一天（下一个要判定的 day）、s.signBroke 刚断签标记（进任务中心弹一次提示后清掉）
+   */
+  function signSync() {
+    if (!s.signLog) s.signLog = {};
+    if (!s.sign.miss) s.sign.miss = [];
+    if (!s.signSeen || s.signSeen > s.day) s.signSeen = s.day;
+    while (s.signSeen < s.day) {
+      const d = s.signSeen;
+      const played = s.signPlayedDay === d;
+      const claimed = s.sign.last === d;
+      s.signLog[d] = { played, claimed };
+      delete s.signLog[d - 30];
+      if (played) {
+        // 达成没领：奖励作废，这一天算已签到，连续不断
+        if (!claimed && s.sign.count < 7) { s.sign.miss[s.sign.count] = true; s.sign.count += 1; }
+        // 7 天一轮满了：第 8 天重新从第 1 天开始
+        if (s.sign.count >= 7) s.sign = { count: 0, last: s.sign.last, got: [], miss: [] };
+      } else if (s.sign.count > 0) {
+        // 前一天一局都没打完：断签，已签天数清零（没有补签）；已领到的奖励不收回
+        s.sign = { count: 0, last: s.sign.last, got: [], miss: [] };
+        s.signBroke = true;
+      }
+      s.signSeen += 1;
+    }
+  }
   function signReward(i) {
     const r = { ...D.signin[i] };
     if (r.frame && s.owned.frame.includes(r.frame)) { delete r.frame; r.coins = (r.coins || 0) + 300; }
@@ -304,6 +334,7 @@
   const signShown = (i) => (i < s.sign.count && s.sign.got && s.sign.got[i]) || signReward(i);
   function sign() {
     if (!canSign()) return null;
+    if (s.sign.miss) s.sign.miss[s.sign.count] = false;
     const r = signReward(s.sign.count);
     // 记下实际到账的奖励：已领的格子显示这个数，不再按现在的会员身份重新算
     s.sign.got = s.sign.got || [];
@@ -520,13 +551,13 @@
 
   /* ---------- 模拟下一天 ---------- */
   function nextDay() {
+    signSync(); // 先把今天结算完整（以防 s.day 被外部改过）
     const st = s.streak;
     // 连续 7 天：第 7 天达成后的第二天开始新一轮（没打开的大宝箱继续保留）；今天没达成就清零
     if (st.days >= 7) { st.days = 0; st.opened = false; } else if (st.last !== s.day) st.days = 0;
-    // 7 日签到：第 7 天领完后的第二天开始新一轮
-    if (s.sign.count >= 7) s.sign = { count: 0, last: s.sign.last, got: [] };
     const wk = week();
     s.day += 1;
+    signSync(); // 连续签到：判定刚过去的这一天（没打完一局断签；达成没领作废但连续；7 天满一轮重来）
     s.cnt.day = zero();
     if (week() !== wk) s.cnt.week = zero(); // 跨过周一 00:00
     s.mystery = { pick: 0, claimed: false, chest: false };
@@ -574,6 +605,7 @@
   }
 
   function dots() {
+    signSync();
     // welfare：顶栏签到按钮的角标 = 今天可签到（1）+ 可领取的任务数
     return { vip: canVipDaily(), sign: canSign(), tasks: claimable(), welfare: (canSign() ? 1 : 0) + claimable(), chat: unread(), requests: s.requests.length };
   }
@@ -615,9 +647,12 @@
    * 防刷门槛：taken 和 otherTaken 都给了且任一方少于 3 次时不计入（建议值）。
    */
   function countGame(o = {}) {
-    if (o.taken != null && o.otherTaken != null && (o.taken < 3 || o.otherTaken < 3)) return false;
+    // 签到：只要出了结算（赢、输、认输、托管、超时判负）就算今天打完一局，不受下面“双方至少 3 次有效操作”的门槛限制
+    signSync();
+    if (s.signPlayedDay !== s.day) s.signPlayedDay = s.day; // 当天第一次打完一局：达成，解锁今天的签到
+    // 任务计数仍受防刷门槛限制
+    if (o.taken != null && o.otherTaken != null && (o.taken < 3 || o.otherTaken < 3)) { save(); return false; }
     count('games');
-    if (s.signPlayedDay !== s.day) s.signPlayedDay = s.day; // 当天第一次有效对局：解锁今天的签到
     if (o.win) count('wins');
     count('seconds', Math.max(0, Math.min(1800, Math.round(o.seconds || 0))));
     if (o.friend) count('friendGames');
@@ -659,7 +694,7 @@
     rank, score, addRank,
     count,
     tasks, task, claim, claimable, mystery, revealMystery, claimMystery, openStreakChest, metricVal, today,
-    canSign, signPlayed, sign, signReward, signShown,
+    canSign, signPlayed, sign, signReward, signShown, signSync,
     catalog, owns, own, buy, equip, buyItem, canUse, ownedCount,
     isFriend, addFriend, request, decline, unfriend, addRecent, isBlocked, block, unblock,
     dm, post, read, unread, newGroup,
