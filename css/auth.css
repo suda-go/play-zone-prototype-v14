@@ -1,0 +1,168 @@
+/* =========================================================
+   V4 登录：启动登录页、邮箱登录 / 注册、Google / Facebook 授权（模拟）、游客绑定
+   ========================================================= */
+
+/* ---------- 登录页 ---------- */
+.page[data-page="login"] { background: #1b1468; color: #fff; }
+.lg-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.lg-bg img { width: 100%; height: 100%; object-fit: cover; opacity: .6; }
+.lg-bg i { position: absolute; inset: 0; background: radial-gradient(circle at 50% 34%, rgba(133, 104, 255, .55), rgba(133, 104, 255, 0) 52%), linear-gradient(180deg, rgba(40, 28, 150, .3), rgba(22, 15, 88, .92) 72%); }
+.lg-hero { position: relative; z-index: 1; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: calc(var(--status-h) + 10px) 24px 14px; text-align: center; }
+.lg-icon { width: 88px; height: 88px; border-radius: 25px; box-shadow: 0 0 0 4px rgba(255, 255, 255, .92), 0 18px 34px -12px rgba(0, 0, 0, .6); animation: pop-in .5s var(--spring) both; }
+.lg-name { margin-top: 16px; font-size: 36px; font-weight: 900; line-height: 1.05; letter-spacing: .5px; text-shadow: 0 4px 16px rgba(60, 30, 200, .7); }
+.lg-slogan { margin-top: 8px; font-size: 15.5px; font-weight: 700; font-style: italic; letter-spacing: .3px; color: rgba(255, 255, 255, .88); }
+.lg-art { width: 236px; margin-top: 20px; filter: drop-shadow(0 16px 20px rgba(0, 0, 0, .45)); animation: float 3s ease-in-out infinite; }
+.lg-online { display: flex; align-items: center; gap: 6px; margin-top: 14px; padding: 5px 12px; border-radius: 14px; background: rgba(0, 0, 0, .3); font-size: 12.5px; font-weight: 600; color: rgba(255, 255, 255, .92); }
+.lg-panel { position: relative; z-index: 2; flex-shrink: 0; padding: 24px 22px calc(var(--home-h) + 12px); border-radius: 28px 28px 0 0; background: #fff; color: var(--text); box-shadow: 0 -16px 40px -20px rgba(0, 0, 0, .65); }
+.lg-btns { display: flex; flex-direction: column; gap: 12px; }
+.lg-btns.is-sheet { padding: 6px 0 8px; }
+.lg-btn { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 50px; padding: 0 44px; border-radius: 25px; font-size: 15.5px; font-weight: 700; white-space: nowrap; transition: transform .15s, filter .15s; }
+.lg-btn:active { transform: scale(.97); filter: brightness(.96); }
+.lg-btn > svg { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); }
+.lg-btn.is-google { background: #fff; color: #1f1f1f; box-shadow: inset 0 0 0 1.5px #dadce0; }
+.lg-btn.is-facebook { background: #1877f2; color: #fff; box-shadow: 0 8px 16px -10px rgba(24, 119, 242, .9); }
+.lg-btn.is-email { background: #f0f2f8; color: var(--text); }
+.lg-btn.is-email > svg { color: var(--blue); }
+.lg-btn.is-apple { background: #000; color: #fff; }
+/* 演示：右上角切换 Android / iOS */
+.lg-plat { position: absolute; z-index: 3; top: calc(var(--status-h) + 8px); right: 14px; display: flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: 13px; background: rgba(255, 255, 255, .16); color: rgba(255, 255, 255, .88); font-size: 11.5px; font-weight: 700; }
+.lg-plat:active { background: rgba(255, 255, 255, .28); }
+.lg-last { position: absolute; right: 14px; top: -8px; padding: 0 8px; border-radius: 9px; background: var(--g-orange); color: #fff; font-size: 10.5px; font-weight: 800; font-style: normal; line-height: 17px; box-shadow: 0 0 0 2px #fff; }
+.lg-guest { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; height: 46px; margin-top: 6px; font-size: 14.5px; font-weight: 700; color: var(--text-2); }
+.lg-guest:active { color: var(--text); }
+.lg-terms { text-align: center; font-size: 11.5px; color: var(--text-3); }
+.lg-terms button { color: var(--blue); font-size: inherit; }
+
+/* ---------- Google 选择账号（模拟安卓系统弹层） ---------- */
+.gg { padding: 0 2px 4px; color: #1f1f1f; }
+.gg-hd { display: flex; align-items: center; gap: 8px; padding: 2px 2px 12px; border-bottom: 1px solid #e8eaed; font-size: 14px; color: #444746; }
+.gg-app { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 18px 0 12px; text-align: center; }
+.gg-app img { width: 44px; height: 44px; margin-bottom: 8px; border-radius: 12px; }
+.gg-app b { font-size: 22px; font-weight: 500; }
+.gg-app span { font-size: 14px; color: #444746; }
+.gg-app em { font-style: normal; font-weight: 700; color: #1a73e8; }
+.gg-acc { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 6px; border-bottom: 1px solid #e8eaed; text-align: left; transition: background .15s; }
+.gg-acc:active { background: #f1f3f4; }
+.gg-acc.is-busy { background: #f1f3f4; }
+.gg-acc img { width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; object-fit: cover; }
+.gg-acc-m { flex: 1; min-width: 0; }
+.gg-acc-m b { display: block; font-size: 14.5px; font-weight: 600; }
+.gg-acc-m small { display: block; font-size: 12.5px; color: #5f6368; }
+.gg-add { width: 36px; height: 36px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; color: #5f6368; }
+.gg-note { margin-top: 14px; font-size: 12px; line-height: 1.55; color: #5f6368; }
+.gg-spin { display: inline-block; flex-shrink: 0; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid rgba(26, 115, 232, .22); border-top-color: #1a73e8; animation: spin .8s linear infinite; }
+.gg-spin.is-white { border-color: rgba(255, 255, 255, .35); border-top-color: #fff; }
+
+/* ---------- Facebook 授权（模拟） ---------- */
+.sheet-fb .ov-panel { overflow: hidden; }
+.fb-bar { height: 50px; display: flex; align-items: center; justify-content: center; background: #1877f2; color: #fff; font: 800 25px/1 Helvetica, Arial, sans-serif; letter-spacing: -1px; }
+.fb-bd { display: flex; flex-direction: column; align-items: center; padding: 22px 22px 8px; text-align: center; color: #1c1e21; }
+.fb-pair { display: flex; align-items: center; gap: 12px; }
+.fb-pair img { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px #fff, 0 6px 14px -6px rgba(0, 0, 0, .4); }
+.fb-pair .fb-app { border-radius: 16px; }
+.fb-link { display: grid; place-items: center; color: #8a8d91; }
+.fb-bd h3 { margin-top: 16px; font-size: 18px; font-weight: 800; }
+.fb-bd > p { margin-top: 6px; font-size: 13.5px; color: #65676b; }
+.fb-go { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 46px; margin-top: 20px; border-radius: 8px; background: #1877f2; color: #fff; font-size: 16px; font-weight: 700; }
+.fb-go:active { filter: brightness(.94); }
+.fb-cancel { width: 100%; height: 44px; margin-top: 4px; border-radius: 8px; color: #65676b; font-size: 15px; font-weight: 600; text-align: center; }
+.fb-bd > p.fb-note { margin-top: 4px; font-size: 11.5px; color: #8a8d91; }
+
+/* ---------- 邮箱登录 / 注册 ---------- */
+.page[data-page="email"] { background: #fff; }
+.em-body { padding: 0 24px; }
+.em-seg { gap: 28px; margin: 4px 0 4px; padding: 0; }
+.em-lead { margin: 6px 0 2px; font-size: 14px; color: var(--text-2); }
+.em-form { display: flex; flex-direction: column; gap: 2px; margin-top: 12px; }
+.em-field { display: flex; flex-direction: column; gap: 6px; }
+.em-lab { font-size: 13px; font-weight: 700; color: var(--text-2); }
+.em-box { display: flex; align-items: center; gap: 6px; height: 50px; padding: 0 6px 0 16px; border-radius: 14px; background: #f3f5fb; transition: box-shadow .15s, background .15s; }
+.em-box:focus-within { background: #fff; box-shadow: inset 0 0 0 1.5px var(--blue); }
+.em-field.is-err .em-box { background: #fff6f7; box-shadow: inset 0 0 0 1.5px var(--red); }
+.em-in { flex: 1; min-width: 0; height: 100%; font-size: 16px; }
+.em-in::placeholder { color: var(--text-3); }
+.em-send { flex-shrink: 0; height: 36px; padding: 0 12px; border-radius: 10px; background: var(--blue-l); color: var(--blue); font-size: 13.5px; font-weight: 800; white-space: nowrap; }
+.em-send:disabled { background: #eceef4; color: var(--text-3); font-weight: 700; }
+.em-eye { width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; color: var(--text-3); }
+.em-err { min-height: 18px; font-size: 12.5px; font-style: normal; line-height: 18px; color: var(--red); }
+.em-row { display: flex; justify-content: flex-end; margin: -2px 0 4px; }
+.em-link { font-size: 13px; font-weight: 700; color: var(--blue); }
+.em-err .em-link { font-size: inherit; }
+.em-submit { margin-top: 10px; }
+.em-submit .gg-spin { margin-right: 2px; }
+.em-demo { display: flex; align-items: center; gap: 8px; margin-top: 18px; padding: 10px 12px; border-radius: 14px; background: #fff7e8; color: #8a5a00; font-size: 12.5px; line-height: 1.45; }
+.em-demo > svg { flex-shrink: 0; }
+.em-demo span { flex: 1; min-width: 0; }
+.em-safe { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 16px; font-size: 11.5px; color: var(--text-3); text-align: center; }
+
+/* ---------- 我的页：游客绑定提示；设置页：账号 ---------- */
+.me-guest { display: flex; align-items: center; gap: 10px; width: calc(100% - 32px); margin: 12px 16px 0; padding: 10px 12px; border-radius: 18px; background: #fff; box-shadow: var(--shadow-s), inset 0 0 0 1.5px #ffd9b8; text-align: left; }
+.me-guest:active { transform: scale(.98); }
+.me-guest-ic { width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: var(--orange-l); color: var(--orange); }
+.me-guest-m { flex: 1; min-width: 0; }
+.me-guest-m b { display: block; font-size: 14.5px; font-weight: 800; }
+.me-guest-m small { display: block; font-size: 12px; color: var(--text-2); }
+.me-guest-btn { flex-shrink: 0; height: 30px; padding: 0 12px; border-radius: 15px; background: var(--g-orange); color: #fff; font-size: 13px; font-weight: 800; line-height: 30px; }
+.set-acc-ic { width: 26px; height: 26px; flex-shrink: 0; display: grid; place-items: center; }
+.set-acc-ic .lg-logo { width: 20px; height: 20px; }
+.set-acc-ic.is-facebook { color: #1877f2; }
+.set-acc-ic.is-email, .set-acc-ic.is-guest { color: var(--blue); }
+.set-bind { color: var(--orange); font-weight: 800; }
+.set-logout .cell-ic, .set-logout .cell-main { color: var(--red); }
+/* ---------- V7：Google 字母头像、Apple 授权（模拟 iOS 系统面板） ---------- */
+.gg-letter { width: 36px; height: 36px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: #7b5ad6; color: #fff; font-size: 16px; font-weight: 700; }
+.ap { display: flex; flex-direction: column; align-items: center; padding: 0 2px 6px; text-align: center; color: #1d1d1f; }
+.ap-hd { display: flex; align-items: center; justify-content: center; gap: 6px; align-self: stretch; padding: 2px 0 12px; border-bottom: 1px solid #e5e5ea; font-size: 15px; font-weight: 600; }
+.ap-hd svg { width: 17px; height: 17px; }
+.ap-app { width: 56px; height: 56px; margin-top: 18px; border-radius: 14px; }
+.ap h3 { margin-top: 12px; font-size: 19px; font-weight: 700; }
+.ap-rows { align-self: stretch; margin-top: 16px; border-radius: 12px; background: #f2f2f7; overflow: hidden; text-align: left; }
+.ap-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid #e5e5ea; font-size: 15px; }
+.ap-row small { font-size: 13px; color: #8e8e93; }
+.ap-opt { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border-bottom: 1px solid #e5e5ea; text-align: left; }
+.ap-opt:last-child { border-bottom: 0; }
+.ap-opt i { width: 20px; height: 20px; flex-shrink: 0; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #c7c7cc; }
+.ap-opt.is-on i { background: #fff; box-shadow: inset 0 0 0 6px #007aff; }
+.ap-opt span { flex: 1; min-width: 0; }
+.ap-opt b { display: block; font-size: 15px; font-weight: 500; }
+.ap-opt small { display: block; font-size: 12.5px; color: #8e8e93; }
+.ap-acc { margin-top: 8px; font-size: 14px; color: #6e6e73; }
+.ap-go { display: flex; align-items: center; justify-content: center; gap: 8px; align-self: stretch; height: 50px; margin-top: 18px; border-radius: 12px; background: #000; color: #fff; font-size: 17px; font-weight: 600; }
+.ap-go:active { filter: brightness(1.3); }
+.ap-note { margin-top: 10px; font-size: 12px; color: #8e8e93; }
+.set-acc-ic.is-apple { color: #000; }
+/* ---------- V7：注销账号 ---------- */
+.set-del .cell-main { color: var(--text-3); }
+.page[data-page="delete"] { background: #fff; }
+.del-body { padding: 4px 20px 0; }
+.del-warn { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 14px; background: #fff1f2; color: var(--red); font-size: 14px; }
+.del-warn > svg { flex-shrink: 0; }
+.del-hd { margin: 20px 0 10px; font-size: 15px; font-weight: 800; }
+.del-list { border-radius: 16px; background: #f6f7fb; }
+.del-it { display: flex; gap: 12px; padding: 12px 14px; border-bottom: 1px solid #eceef4; font-size: 13.5px; }
+.del-it:last-child { border-bottom: 0; }
+.del-it b { flex-shrink: 0; width: 64px; font-weight: 800; }
+.del-it span { flex: 1; min-width: 0; line-height: 1.5; color: var(--text-2); }
+.del-notes { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: var(--text-2); list-style: disc; }
+.del-notes li + li { margin-top: 6px; }
+.del-check { display: flex; align-items: center; gap: 8px; margin: 22px 0 12px; font-size: 13.5px; font-weight: 600; color: var(--text-2); text-align: left; }
+.del-check i { width: 20px; height: 20px; flex-shrink: 0; display: grid; place-items: center; border-radius: 6px; box-shadow: inset 0 0 0 1.5px #c9cdd8; color: transparent; }
+.del-check.is-on i { background: var(--red); box-shadow: none; color: #fff; }
+.del-go:disabled { opacity: .45; }
+.dv { padding: 4px 0 6px; }
+.dv-next { margin-top: 8px; }
+.dv-next .gg-spin { margin-right: 2px; }
+.del-wait { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px 6px; font-size: 15px; font-weight: 700; }
+
+/* ---------- 1.1 登录页：开始游戏 + 分隔提示 + 四个登录按钮 ---------- */
+.lg-panel { padding: 20px 22px calc(var(--home-h) + 10px); }
+.lg-panel .lg-or { display: flex; align-items: center; gap: 10px; margin: 14px 0 12px; font-size: 11.5px; color: var(--text-3); text-align: center; }
+.lg-panel .lg-or::before, .lg-panel .lg-or::after { content: ''; flex: 1; height: 1px; background: #e4e7f0; }
+.lg-panel .lg-btns { gap: 10px; }
+.lg-panel .lg-btn { height: 46px; font-size: 15px; }
+.lg-panel .lg-terms { margin-top: 12px; }
+.lg-panel .lg-scn { margin-top: 8px; }
+/* 授权页里的演示开关：切换这次授权的结果 */
+.au-demo { display: block; margin: 12px auto 4px; padding: 4px 10px; border: 1px dashed rgba(120, 130, 170, .5); border-radius: 12px; font-size: 11px; color: #8a8fa6; }
+.em-help { margin: -6px 2px 12px; font-size: 12px; line-height: 1.5; color: var(--text-3); }
+.em-help[hidden] { display: none; }

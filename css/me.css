@@ -1,0 +1,208 @@
+/* =========================================================
+   L 我的：主页、编辑资料、钱包、背包、战绩、徽章、设置
+   ========================================================= */
+
+/* ---------- L1 主页 ---------- */
+.page[data-page="me"] { background: var(--bg); }
+.me-bg { position: absolute; left: 0; right: 0; top: 0; height: 250px; }
+.me-bg i { position: absolute; inset: 0; background: linear-gradient(rgba(0, 0, 0, .18), rgba(0, 0, 0, 0) 45%, var(--bg)); }
+.me-top { position: relative; z-index: 3; flex-shrink: 0; display: flex; justify-content: flex-end; gap: 2px; padding: calc(var(--status-h) + 4px) 8px 0; color: #fff; }
+.me-top .icon-btn { background: rgba(0, 0, 0, .2); backdrop-filter: blur(6px); }
+.me-body { position: relative; z-index: 1; }
+.me-card { display: flex; flex-direction: column; align-items: center; margin: 76px 16px 0; padding: 0 16px 16px; border-radius: 24px; background: #fff; box-shadow: var(--shadow); text-align: center; }
+.me-av { margin-top: -48px; }
+.me-av .av-img { box-shadow: 0 0 0 4px #fff; }
+.me-card h1 { display: flex; align-items: center; justify-content: center; gap: 6px; max-width: 100%; margin-top: 12px; font-size: 23px; font-weight: 900; }
+.me-card h1 .vname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-id { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 12.5px; color: var(--text-2); }
+/* 签名最多两行；没有签名时自己看到灰色的“写一句个性签名吧”，点了去编辑资料 */
+.me-bio { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; margin-top: 8px; overflow: hidden; font-size: 14px; word-break: break-word; }
+.me-bio.is-empty { color: var(--text-3); }
+.me-lv { display: flex; align-items: center; gap: 10px; align-self: stretch; margin-top: 14px; }
+.me-lv .bar { flex: 1; }
+.me-lv em { font: 700 12px var(--num); font-style: normal; color: var(--text-2); white-space: nowrap; }
+.me-lv-tag { height: 22px; padding: 0 8px; border-radius: 11px; background: var(--g-purple); color: #fff; font: 800 12px/22px var(--num); }
+/* 会员条（vipBanner） */
+.me-vip { position: relative; display: flex; align-items: center; gap: 10px; width: calc(100% - 32px); margin: 12px 16px 0; padding: 10px 12px 10px 10px; overflow: hidden; border-radius: 18px; text-align: left; transition: transform .15s; }
+.me-vip:active { transform: scale(.98); }
+.me-vip.is-t0, .me-vip.is-t1 { background: radial-gradient(circle at 92% 0%, rgba(255, 207, 77, .3), rgba(255, 207, 77, 0) 50%), linear-gradient(150deg, #2b2240, #1b1530 60%, #3d2a10); color: #ffe7a8; }
+.me-vip.is-t2 { background: linear-gradient(120deg, #ff4d8d, #b04dff 55%, #5b45e0); color: #fff; }
+.me-vip-crown { width: 40px; height: 40px; flex-shrink: 0; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(255, 190, 60, .45)); }
+.me-vip-main { flex: 1; min-width: 0; }
+.me-vip-main b { display: block; font-size: 15px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-vip-main small { display: flex; align-items: center; gap: 4px; font-size: 12px; opacity: .8; white-space: nowrap; }
+.me-vip-main small.is-hot { opacity: 1; font-weight: 700; color: #ffd34d; }
+.me-vip.is-t2 .me-vip-main small.is-hot { color: #fff6a8; }
+.me-vip-main .dot { position: static; flex-shrink: 0; box-shadow: none; }
+.me-vip-btn { flex-shrink: 0; height: 30px; padding: 0 12px; border-radius: 15px; background: var(--g-gold); color: #6b3a00; font-size: 13px; font-weight: 800; line-height: 30px; }
+.me-vip.is-t2 .me-vip-btn { background: #fff; color: #b04dff; }
+.me-card h1 .vtag { vertical-align: 4px; }
+.me-wallet { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 12px 16px 0; } /* V7：等级、金币两项 */
+.me-wallet button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px; border-radius: 18px; background: #fff; box-shadow: var(--shadow-s); }
+.me-wallet b, .me-wallet .num { margin-top: 4px; font: 800 18px var(--num); }
+.me-wallet span { font-size: 11.5px; color: var(--text-2); }
+.me-stats { display: flex; align-items: center; width: calc(100% - 32px); margin: 12px 16px 0; padding: 14px 10px 14px 4px; }
+.me-stats > span { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11.5px; color: var(--text-2); }
+.me-stats b { font: 800 18px var(--num); color: var(--text); }
+.me-cells { margin: 12px 16px 0; }
+
+/* ---------- L2 编辑资料 ---------- */
+.page[data-page="edit"], .page[data-page="wallet"], .page[data-page="bag"], .page[data-page="stats"], .page[data-page="badges"], .page[data-page="settings"] { background: var(--bg); }
+.ed-prev { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; height: 170px; margin: 4px 16px 0; padding-bottom: 14px; border-radius: 20px; color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
+.ed-prev .av-img { box-shadow: 0 0 0 3px #fff; }
+/* 浅色背景（极光）上白字看不清：昵称加一层半透明深色底 */
+.ed-prev b { max-width: calc(100% - 32px); padding: 1px 12px; overflow: hidden; border-radius: 12px; background: rgba(0, 0, 0, .32); font-size: 17px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.ed-sec { position: relative; margin: 18px 16px 0; }
+.ed-sec h3 { margin: 0 2px 8px; font-size: 14px; font-weight: 800; color: var(--text-2); }
+.ed-bio { display: block; width: 100%; padding: 12px 14px; border-radius: 16px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); font-size: 15px; resize: none; }
+.ed-n { position: absolute; right: 12px; bottom: 8px; font: 600 11.5px var(--num); color: var(--text-3); }
+.ed-bgs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ed-bg { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 16px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); text-align: left; }
+.ed-bg span { display: block; height: 64px; border-radius: 11px; }
+.ed-bg b { padding: 0 4px 2px; font-size: 12.5px; font-weight: 700; }
+.ed-bg i { position: absolute; top: 10px; right: 10px; display: flex; align-items: center; gap: 2px; padding: 1px 6px; border-radius: 8px; background: rgba(0, 0, 0, .55); color: #fff; font: 700 10.5px/1.5 var(--num); font-style: normal; }
+.ed-bg.is-on { box-shadow: inset 0 0 0 2px var(--blue); }
+.ed-bg.is-lock span { filter: grayscale(.5) brightness(.85); }
+.ed-tip { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; color: var(--text-3); }
+
+/* ---------- L4 钱包 ---------- */
+.wl-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 16px 0; padding: 14px 10px; border-radius: 20px; background: linear-gradient(135deg, #2c7bff, #6c5cff); color: #fff; box-shadow: 0 14px 28px -16px rgba(60, 80, 255, .85); }
+.wl-sum > div { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.wl-sum > div + div { border-left: 1px solid rgba(255, 255, 255, .2); }
+.wl-sum span { display: flex; align-items: center; gap: 4px; font-size: 12px; opacity: .9; }
+.wl-sum .num { font: 900 24px var(--num); }
+.wl-sum em { font-size: 11px; font-style: normal; opacity: .85; }
+.wl-sum .btn { height: 26px; padding: 0 10px; font-size: 11.5px; }
+.wl-rule { margin: 10px 20px 0; font-size: 11.5px; line-height: 1.5; color: var(--text-3); }
+.wl-tabs { margin-top: 14px; }
+.wl-list { margin: 10px 16px 0; overflow: hidden; border-radius: 18px; background: #fff; box-shadow: var(--shadow-s); }
+.wl-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.wl-row + .wl-row { border-top: .5px solid var(--line); }
+.wl-row em { font: 800 16px var(--num); font-style: normal; white-space: nowrap; }
+.wl-row em.is-in { color: #10a76a; }
+.wl-row em.is-out { color: var(--text); }
+.wl-end { margin: 14px 0 0; text-align: center; font-size: 12px; color: var(--text-3); }
+
+/* ---------- L5 背包 ---------- */
+.bag-seg { flex-shrink: 0; gap: 20px; }
+.bag-body { padding: 12px 16px 0; }
+.bag-body .sh-grid { gap: 10px; }
+.bag-body .sh-item { background: #fff; box-shadow: var(--shadow-s); }
+.bag-body .sh-item.is-eq { box-shadow: inset 0 0 0 2px var(--blue), var(--shadow-s); background: #f3f8ff; }
+.bag-body .sh-state.is-eq { color: var(--blue); }
+.bag-body .sh-item > b { color: var(--text); }
+.bag-body .sh-prop { background: #fff; box-shadow: var(--shadow-s); }
+/* 会员到期后的会员框：还在背包里，盖一层灰，显示“会员专属” */
+.bag-body .sh-item.is-vlock .sh-prev { filter: grayscale(1); opacity: .55; }
+.bag-body .sh-item.is-vlock .sh-state { color: var(--text-3); }
+.bag-more { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 14px; padding: 12px; border-radius: 16px; border: 1.5px dashed #c5cad8; color: var(--text-2); font-size: 13.5px; font-weight: 700; }
+
+/* ---------- L3 战绩 ---------- */
+.st-body { padding-top: 4px; }
+.st-sum { display: flex; margin: 0 16px; padding: 16px 6px; }
+.st-sum span { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11.5px; color: var(--text-2); }
+.st-sum b { font: 800 20px var(--num); color: var(--text); }
+.st-body .cells { margin: 0 16px; }
+.st-ic { width: 36px; height: 36px; border-radius: 10px; object-fit: cover; }
+.st-list { margin: 0 16px; overflow: hidden; border-radius: 18px; background: #fff; box-shadow: var(--shadow-s); }
+.st-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+.st-row + .st-row { border-top: .5px solid var(--line); }
+.st-row img { width: 36px; height: 36px; border-radius: 10px; object-fit: cover; }
+.st-row em { font-size: 13px; font-weight: 800; font-style: normal; color: var(--text-3); }
+.st-row em.is-win { color: #10a76a; }
+.st-row em.is-lose { color: var(--red); }
+.st-row i { display: flex; align-items: center; gap: 2px; font: 700 12px var(--num); font-style: normal; color: var(--text-2); }
+.st-row i img { width: 14px; height: 14px; border-radius: 0; }
+.st-row i.is-up { color: #e8740c; }
+.st-row.is-tap { cursor: pointer; }
+.st-row.is-tap:active { background: #f5f7fb; }
+.st-row b .st-ai { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 6px; background: #eef1f6; color: var(--text-2); font: 800 10.5px/1.6 var(--num); font-style: normal; vertical-align: 1px; }
+.st-go { display: flex; justify-content: center; padding: 0 0 18px; }
+.st-row i.st-tag { padding: 2px 8px; border-radius: 10px; background: var(--blue-l); color: var(--blue); font: 700 11px/1.5 var(--num); }
+/* 四子棋段位卡 */
+.st-game { display: flex; align-items: center; gap: 12px; margin: 0 16px; padding: 14px; }
+.st-game .st-ic { width: 48px; height: 48px; border-radius: 14px; }
+.st-game-main { flex: 1; min-width: 0; }
+.st-game-main b { display: block; font-size: 16px; font-weight: 800; }
+.st-game-main span { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 13px; font-weight: 700; color: var(--text-2); }
+.st-game-main small { display: block; margin-top: 2px; font: 600 12px var(--num); color: var(--text-3); }
+
+/* ---------- L6 徽章 ---------- */
+.bd-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 8px 16px 0; }
+.bd-it { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 6px 12px; border-radius: 18px; background: #fff; box-shadow: var(--shadow-s); text-align: center; }
+.bd-ic { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; background: #f0f2f7; }
+.bd-ic img { width: 46px; height: 46px; object-fit: contain; filter: grayscale(1) opacity(.45); }
+.bd-it.is-got .bd-ic { background: radial-gradient(circle, #fff6d6, #ffe08a); box-shadow: 0 0 0 3px #fff, 0 0 0 4.5px #ffd34d; }
+.bd-it.is-got .bd-ic img { filter: none; }
+.bd-it b { font-size: 12.5px; font-weight: 800; line-height: 1.2; }
+.bd-it span { font-size: 11px; color: var(--text-3); }
+
+/* ---------- L7 设置 ---------- */
+.set-body { padding: 0 16px; }
+.set-hd { margin: 18px 4px 8px; font-size: 13px; font-weight: 800; color: var(--text-2); }
+.set-body .cell-main small { margin-top: 1px; }
+.set-reset .cell-ic, .set-reset .cell-main { color: var(--red); }
+.set-sys { gap: 10px; background: #fff7e8; }
+.set-sys .cell-main { font-size: 13.5px; font-weight: 700; color: #9a5a00; white-space: normal; }
+.set-foot { margin: 24px 0 0; text-align: center; font-size: 12px; line-height: 1.6; color: var(--text-3); }
+/* V7：不做等级，我的页只剩金币一项 */
+.me-wallet { grid-template-columns: 1fr; }
+
+/* V7：我的金币卡片（只剩金币一种货币）：点卡片看明细，右边直接充值 */
+.me-coin { position: relative; display: flex; align-items: center; gap: 12px; margin: 12px 16px 0; padding: 14px 14px 14px 16px; overflow: hidden; border-radius: 20px; background: linear-gradient(135deg, #fff6d8 0%, #ffe39a 55%, #ffc75a 100%); box-shadow: 0 10px 22px -14px rgba(200, 120, 0, .8), inset 0 0 0 1px rgba(255, 255, 255, .7); }
+.me-coin::after { content: ""; position: absolute; right: -28px; bottom: -44px; width: 136px; height: 136px; border-radius: 50%; background: rgba(255, 255, 255, .28); pointer-events: none; }
+.me-coin-hit { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.me-coin-hit:active { background: rgba(255, 255, 255, .15); }
+.me-coin-ic { flex-shrink: 0; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: rgba(255, 255, 255, .6); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .9); pointer-events: none; }
+.me-coin-m { flex: 1; min-width: 0; display: flex; flex-direction: column; pointer-events: none; }
+.me-coin-m small { font-size: 12px; font-weight: 700; color: #8a5a00; }
+.me-coin-m .me-coin-n { font: 900 28px/1.15 var(--num); color: #5a3200; }
+.me-coin-m em { display: flex; align-items: center; gap: 1px; font-size: 11.5px; font-style: normal; color: #9a6a10; }
+.me-coin-btn { position: relative; z-index: 2; flex-shrink: 0; }
+
+/* ---------- L8 黑名单 ---------- */
+.page[data-page="blocks"] { background: var(--bg); }
+.bl-body { padding-top: 4px; }
+.bl-list { margin: 0 16px; overflow: hidden; border-radius: 18px; background: #fff; box-shadow: var(--shadow-s); }
+.bl-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+.bl-row + .bl-row { border-top: .5px solid var(--line); }
+
+/* ================= 1.1 增量 ================= */
+.me-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-bio.is-empty { display: block; }
+.me-rec { display: flex; align-items: center; width: calc(100% - 32px); margin: 12px 16px 0; padding: 12px 8px 12px 12px; text-align: center; border-radius: 18px; }
+.me-rec > span { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11.5px; color: var(--text-2); }
+.me-rec b { font: 800 18px var(--num); color: var(--text); }
+.me-cells .cell-val { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-req { position: static; flex-shrink: 0; margin-right: 4px; }
+.me-cells .cell:active, .set-body .cell:active { background: #f5f7fb; }
+.set-go { display: flex; align-items: center; flex-shrink: 0; color: var(--orange); font-size: 13px; font-weight: 800; }
+.set-out .cell-main, .set-out .cell-ic { color: var(--red); }
+.set-del .cell-main { color: var(--text-3); font-size: 14px; }
+.set-clip { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.page[data-page="blocks"] .bl-row.is-tap { cursor: pointer; }
+.bl-n { margin: 4px 20px 8px; font-size: 12px; color: var(--text-3); }
+/* 编辑资料 */
+.ed-body { padding-bottom: 8px; }
+.ed-sec .cell.card { width: 100%; }
+.ed-nm { position: relative; }
+.ed-name { display: block; width: 100%; height: 48px; padding: 0 58px 0 14px; border-radius: 16px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); font-size: 15px; }
+.ed-nm.is-lock .ed-name { background: #eef0f4; color: var(--text-3); }
+.ed-nm-hit { position: absolute; inset: 0; }
+.ed-n2 { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font: 600 11.5px var(--num); color: var(--text-3); }
+.ed-err { margin: 6px 4px 0; font-size: 12px; color: var(--red); }
+.ed-uid .cell-main { font: 700 15px var(--num); }
+/* 选择头像弹层 */
+.av-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 4px 4px 8px; }
+.av-pick { position: relative; aspect-ratio: 1; border-radius: 50%; padding: 0; background: #eef0f4; }
+.av-pick img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.av-pick i { display: none; position: absolute; right: -2px; bottom: -2px; width: 22px; height: 22px; place-items: center; border-radius: 50%; background: var(--blue); color: #fff; }
+.av-pick.is-on { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--blue); }
+.av-pick.is-on i { display: grid; }
+.av-pick em { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 0 0 40px 40px; background: rgba(0, 0, 0, .5); color: #fff; font-size: 9.5px; font-style: normal; line-height: 16px; text-align: center; }
+.av-pick:disabled { opacity: .5; }
+/* 背包：新标记 */
+.bag-new { position: absolute; left: 6px; top: 6px; z-index: 2; padding: 0 6px; border-radius: 8px; background: #ff7a1a; color: #fff; font: 800 10.5px/17px var(--num); font-style: normal; }
+.bag-dot { position: absolute; top: 4px; right: -8px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+.bag-hint { margin: 12px 0 0; text-align: center; font-size: 12px; color: var(--text-3); }
+.bag-body .sh-prev .av { margin: 0 auto; }
