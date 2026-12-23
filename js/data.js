@@ -285,4 +285,9 @@
   // 邀请卡片演示：已满、已开始（playing 由好友房 E 在房间状态里维护，这里只是演示数据）
   D.inviteRooms.full1 = { id: 'full1', name: '阿凯的房间', game: 'c4', max: 2, seats: ['kai', 'sofia'], host: 'kai', lang: '中文', premium: false, private: true, bet: 500 };
   D.inviteRooms.play1 = { id: 'play1', name: '米娅的房间', game: 'c4', max: 2, seats: ['mia', 'alex'], host: 'mia', lang: '中文', premium: false, private: true, bet: 100, status: 'playing', playing: true };
+  // 私聊预设文案：私聊不支持自由输入，只能选这些发送；对方自动回复也只从这里选。多语言待翻译（印尼语、英语）
+  D.dmPresets = [
+    { title: '打招呼和约局', items: ['你好呀！', '在吗？', '来一局？', '我开好房间了，快来！', '等我一下，马上来', '再来一局！'] },
+    { title: '回应和礼貌', items: ['好的', '没问题', '谢谢！', '打得不错！', 'GG', '我在忙，晚点聊', '下次再约', '拜拜'] },
+  ];
 })();

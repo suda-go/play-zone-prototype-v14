@@ -172,10 +172,14 @@
 .dm-emoji button:active { background: var(--bg); }
 .dm-bar { flex-shrink: 0; display: flex; align-items: center; gap: 6px; padding: 8px 10px calc(var(--home-h) + 8px); background: #fff; box-shadow: 0 -.5px 0 var(--line); }
 .dm-game { color: var(--blue); }
-.dm-field { flex: 1; display: flex; align-items: center; height: 40px; padding: 0 4px 0 14px; border-radius: 20px; background: var(--bg); }
-.dm-in { flex: 1; min-width: 0; height: 100%; font-size: 15px; }
 .dm-emo { width: 34px; height: 34px; display: grid; place-items: center; color: var(--text-2); }
-.dm-send { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--g-blue); color: #fff; }
+.dm-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 20px; background: var(--bg); font-size: 14.5px; color: var(--text-2); text-align: left; }
+.dm-pick span { flex: 1; }
+.dm-pick .ic { color: var(--blue); flex-shrink: 0; }
+.dm-pg h4 { margin: 4px 0 8px; font-size: 13px; color: var(--text-3); font-weight: 700; }
+.dm-pl { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.dm-pi { padding: 9px 14px; border-radius: 18px; background: var(--bg); font-size: 14.5px; color: var(--text); }
+.dm-pi:active { background: #dde6ff; }
 .dm-ro { flex-shrink: 0; padding: 14px 16px calc(var(--home-h) + 14px); background: #fff; font-size: 12.5px; color: var(--text-3); text-align: center; }
 
 /* ---------- K5 申请、K6 添加、K7 建群 ---------- */

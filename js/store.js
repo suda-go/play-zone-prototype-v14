@@ -90,6 +90,9 @@
         { id: 'hana', t: '10分钟前' }, { id: 'victor', t: '1小时前' }, { id: 'zoe', t: '3小时前' },
         { id: 'marco', t: '昨天' }, { id: 'ruby', t: '昨天' }, { id: 'noah', t: '2天前' },
       ],
+      // 1.1 对局意外退出恢复：live 是进行中的在线对局快照（null = 没有），liveFab 是首页“继续游戏”悬浮按钮的位置 { side: 'l'|'r', y: 距页面顶部的像素，null 用默认 }
+      live: null,
+      liveFab: { side: 'r', y: null },
     };
   }
 
@@ -648,6 +651,10 @@
     const rank = (t) => (t.state === 'claim' ? 0 : opt.bot && t.id === 'l_mate' ? 2 : 1);
     return list.map((t, i) => ({ t, i })).sort((a, b) => rank(a.t) - rank(b.t) || a.i - b.i).map((x) => x.t).slice(0, 3);
   }
+  /* ---------- 1.1 对局意外退出恢复：快照读写（字段见 ludo.js 的 snapLive） ---------- */
+  function setLive(o) { s.live = o; save(); }
+  function clearLive() { if (s.live) { s.live = null; save(); } }
+  function setLiveFab(side, y) { s.liveFab = { side: side === 'l' ? 'l' : 'r', y }; save(); }
   /** 买装扮、装备头像框：Store.buy / Store.equip 已经自己计数，不用另外调 */
   window.Store = {
     get s() { return s; },
@@ -665,6 +672,7 @@
     addMatch, checkBadges, badge,
     nextDay, dots, seedFriends,
     countGame, countEmoji, countShare, countInvite, settleTasks,
+    setLive, clearLive, setLiveFab,
     vipTier, perk, setVip, canVipDaily, vipDaily, AID, aidLeft, useAid, protectLeft, useProtect,
   };
 })();

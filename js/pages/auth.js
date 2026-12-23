@@ -278,6 +278,7 @@
       if (k === 'bind') { bind(); return false; }
       if (k !== 'out') return false;
       leaveRoom();
+      Store.clearLive();
       snapDel(s.owner);
       Store.reset(keep()); // 清空本机数据和游客凭证，“上次使用”一起清空
       return true;
@@ -285,6 +286,7 @@
     const yes = await UI.confirm({ title: '退出登录？', text: `进度已保存在你的${BY_NAME[s.auth.by]}账号里，下次登录可以接着玩。`, ok: '退出登录', danger: true });
     if (!yes) return false;
     leaveRoom();
+    Store.clearLive(); // 对局快照不跟着账号走
     snapPut(s.owner, s);
     s.auth = null;
     Store.emit('auth');
@@ -1003,6 +1005,7 @@
     const a = s.auth;
     UI.open({ type: 'dialog', closable: false, html: '<div class="del-wait"><i class="gg-spin"></i>正在注销…</div>' });
     await UI.sleep(900);
+    Store.clearLive();
     snapDel(s.owner);
     const accounts = { ...s.accounts };
     if (a && a.by === 'email') delete accounts[a.email];

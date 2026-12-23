@@ -521,11 +521,11 @@
     }
     if (muted()) return '<button class="dm-ro dm-lock" data-act="muteInfo">你的聊天功能暂时被限制</button>';
     return `<div class="dm-emoji" hidden>${EMOJI.map((e) => `<button data-act="emoji" data-e="${e}">${e}</button>`).join('')}</div>
-      <form class="dm-bar" onsubmit="return false">
+      <div class="dm-bar">
         <button type="button" class="icon-btn dm-game" data-act="game" aria-label="发送游戏邀请">${UI.ic('gamepad', 22)}</button>
-        <div class="dm-field"><input class="dm-in" maxlength="120" placeholder="发消息…" enterkeyhint="send"><button type="button" class="dm-emo" data-act="emojiPanel" aria-label="表情">${UI.ic('smile', 21)}</button></div>
-        <button type="button" class="dm-send" data-act="send" aria-label="发送">${UI.ic('send', 19)}</button>
-      </form>`;
+        <button type="button" class="dm-pick" data-act="presets" aria-label="选一句话发送">${UI.ic('msgText', 20)}<span>选一句话发送</span></button>
+        <button type="button" class="dm-emo" data-act="emojiPanel" aria-label="表情">${UI.ic('smile', 22)}</button>
+      </div>`;
   }
   function muteDialog() {
     const m = S().mute || {};
@@ -544,9 +544,12 @@
     if (!P0 || !P0.online || !Store.isFriend(c.with)) return;
     setTimeout(() => {
       if (!S().chats[id]) Store.dm(id);
-      let reply = UI.pick(D.replies);
-      if (/play|game|room|match|玩|游戏|房|匹配|开黑/i.test(text || '')) reply = '快给我发邀请！🎮';
-      if (/hi|hello|hey|你好|嗨|哈喽|在吗/i.test(text || '')) reply = '嗨！👋';
+      // 对方自动回复只从预设文案里选（D.dmPresets）
+      const all = D.dmPresets.flatMap((g) => g.items);
+      let reply = UI.pick(['好的', '没问题', '谢谢！', '打得不错！', 'GG']);
+      if (/来一局|房间|再来/.test(text || '')) reply = UI.pick(['好的', '没问题', '等我一下，马上来']);
+      if (/你好|在吗/.test(text || '')) reply = '你好呀！';
+      if (!all.includes(reply)) reply = all[0];
       Store.post(id, { from: c.with, text: reply, ts: Date.now(), id: mkId() }, { read: App.top() === 'dm' && App.params('dm').id === id });
       Sfx.play('msg');
       paintMsgs(id);
@@ -559,6 +562,22 @@
     if (offline()) m.fail = 'net'; else if (bb().includes(c.with)) m.fail = 'blocked';
     Store.post(id, m);
     return m;
+  }
+  /** 发一条预设文案或预设表情：检查禁言和每分钟 20 条，没网、被拉黑时带感叹号 */
+  function sendText(id, text) {
+    const c = S().chats[id];
+    if (!c || c.type !== 'dm' || !text) return;
+    if (muted()) { UI.toast('你的聊天功能暂时被限制'); return; }
+    const now = Date.now();
+    while (sentTimes.length && now - sentTimes[0] > 60000) sentTimes.shift();
+    if (sentTimes.length >= 20) { UI.toast('发得太快了，请稍后再试'); return; }
+    sentTimes.push(now);
+    const emo = document.querySelector('.page[data-page="dm"] .dm-emoji');
+    if (emo) emo.hidden = true;
+    const m = postMine(id, { text });
+    Sfx.play('tap');
+    paintMsgs(id);
+    if (!m.fail) autoReply(id, text);
   }
   /** 私聊页：对方在黑名单里时不能发消息和游戏邀请 */
   function blockedDm() {
@@ -610,7 +629,6 @@
       Store.read(id);
       const box = el.querySelector('.dm-msgs');
       requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
-      el.querySelector('.dm-in')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); el.querySelector('.dm-send').click(); } });
       if (!el._k) { el._k = 1; pressable(el, '.dm-row[data-mi]', msgMenu); }
     },
     act: {
@@ -620,27 +638,27 @@
         add(uid);
         App.refresh('dm');
       },
-      send: () => {
+      /** 打开预设文案面板（底部弹层）；被禁言时底栏已换成禁言提示，打不开 */
+      presets: () => {
         const id = App.params('dm').id;
         const c = S().chats[id];
         if (!c || c.type !== 'dm') return;
         if (blockedDm()) return;
-        const el = document.querySelector('.page[data-page="dm"]');
-        const input = el.querySelector('.dm-in');
-        if (!input) return;
-        const text = input.value.trim();
-        if (!text) return;
         if (muted()) { UI.toast('你的聊天功能暂时被限制'); return; }
-        const now = Date.now();
-        while (sentTimes.length && now - sentTimes[0] > 60000) sentTimes.shift();
-        if (sentTimes.length >= 20) { UI.toast('发得太快了，请稍后再试'); return; }
-        sentTimes.push(now);
-        input.value = '';
-        el.querySelector('.dm-emoji').hidden = true;
-        const m = postMine(id, { text: D.censor(text) });
-        Sfx.play('tap');
-        paintMsgs(id);
-        if (!m.fail) autoReply(id, text);
+        const ctl = UI.sheet({
+          title: '选一句话发送',
+          html: D.dmPresets.map((g) => `<div class="dm-pg"><h4>${esc(g.title)}</h4><div class="dm-pl">${g.items.map((t) => `<button class="dm-pi" data-act="pick" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`).join(''),
+          acts: { pick: (el) => { ctl.close(); sendText(App.params('dm').id, el.dataset.t); } },
+        });
+      },
+      emojiPanel: () => {
+        const p = document.querySelector('.page[data-page="dm"] .dm-emoji');
+        if (p) p.hidden = !p.hidden;
+      },
+      emoji: (el) => {
+        const id = App.params('dm').id;
+        if (blockedDm()) return;
+        sendText(id, el.dataset.e);
       },
       retry: (el) => {
         const id = App.params('dm').id;
@@ -655,16 +673,6 @@
         c.msgs.push(m);
         Store.emit('chat', { cid: id });
         paintMsgs(id);
-      },
-      emojiPanel: () => {
-        const p = document.querySelector('.page[data-page="dm"] .dm-emoji');
-        if (p) p.hidden = !p.hidden;
-      },
-      emoji: (el) => {
-        const input = document.querySelector('.page[data-page="dm"] .dm-in');
-        if (!input) return;
-        if (input.value.length + el.dataset.e.length <= 120) input.value += el.dataset.e;
-        input.focus();
       },
       game: async () => {
         const id = App.params('dm').id;
@@ -687,7 +695,7 @@
         if (!P(uid).online) { UI.toast(`${nameOf(uid)}不在线，上线后会看到邀请`); return; }
         if (bb().includes(uid)) return; // 对方把我拉黑：卡片照常发出，对方收不到
         setTimeout(() => {
-          Store.post(id, { from: uid, text: '马上来！🏃', ts: Date.now(), id: mkId() }, { read: App.top() === 'dm' });
+          Store.post(id, { from: uid, text: '等我一下，马上来', ts: Date.now(), id: mkId() }, { read: App.top() === 'dm' });
           paintMsgs(id);
           setTimeout(() => {
             if (!S().rooms.includes(r) || r.seats.length >= r.max || r.seats.includes(uid)) return;

@@ -187,3 +187,15 @@
 .hm-dbl[hidden] { display: none; }
 .stake.is-poor { opacity: .82; }
 .stake-tag.is-poor { background: rgba(0, 0, 0, .35); color: #fff; }
+
+/* ---------- 对局意外退出：首页“继续游戏”悬浮按钮（只在首页，Tab 之上，可拖动，不能关闭） ---------- */
+.live-fab { position: absolute; z-index: 4; left: 0; top: 0; display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 16px 0 6px; border-radius: 26px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; color: #fff; background: linear-gradient(135deg, #5b8cff, #2f5be8); box-shadow: 0 8px 20px -6px rgba(30, 60, 200, .6), 0 0 0 2px rgba(255, 255, 255, .85) inset; animation: liveBreath 2.4s ease-in-out infinite; }
+.live-fab[hidden] { display: none; }
+.live-fab.is-smooth { transition: left .22s var(--ease, ease-out), top .22s var(--ease, ease-out); }
+.live-fab.is-drag { cursor: grabbing; animation: none; transform: scale(1.06); box-shadow: 0 14px 28px -8px rgba(30, 60, 200, .7); }
+.live-fab .lf-ic { flex: none; width: 40px; height: 40px; border-radius: 50%; background: #fff; display: grid; place-items: center; overflow: hidden; }
+.live-fab .lf-ic img { width: 30px; height: 30px; object-fit: contain; pointer-events: none; }
+.live-fab .lf-tx { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; pointer-events: none; }
+.live-fab .lf-tx b { font-size: 15px; font-weight: 800; white-space: nowrap; }
+.live-fab .lf-tx small { font-size: 11px; opacity: .88; white-space: nowrap; }
+@keyframes liveBreath { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }

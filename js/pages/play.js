@@ -95,6 +95,99 @@
       </button>
     </div>`;
   }
+  /* ================= 对局意外退出：首页“继续游戏”悬浮按钮 =================
+   * 有快照（Store.s.live）且当前不在对局里时显示；不能关闭，可拖动（松手吸附左 / 右，位置存 Store.s.liveFab），点击回到对局 */
+  const DRAG_MIN = 6; // 拖动距离小于 6px 算点击
+  let drag = null;
+  let dragged = false; // 刚拖过：吞掉紧接着的 click
+  const fabEl = () => document.querySelector('.page[data-page="play"] .live-fab');
+  /** 页面内坐标（页面可能被外框缩放：鼠标 / 手指的屏幕距离要除以缩放） */
+  function fabBox(el, fab) {
+    const r = el.getBoundingClientRect();
+    const k = r.width / el.offsetWidth || 1;
+    const hd = el.querySelector('.lobby-top');
+    const tb = el.querySelector('.tabbar');
+    const W = el.offsetWidth;
+    const w = fab.offsetWidth;
+    const h = fab.offsetHeight;
+    const top = hd ? (hd.getBoundingClientRect().bottom - r.top) / k + 6 : 90;
+    const bottom = (tb ? (tb.getBoundingClientRect().top - r.top) / k : el.offsetHeight - 80) - h - 8;
+    return { k, W, w, h, top, bottom, minX: 8, maxX: W - w - 8 };
+  }
+  const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+  function placeFab(el, fab, side, y, smooth) {
+    const b = fabBox(el, fab);
+    const yy = clampN(y == null ? b.bottom : y, b.top, b.bottom);
+    fab.classList.toggle('is-smooth', !!smooth);
+    fab.style.left = `${side === 'l' ? b.minX : b.maxX}px`;
+    fab.style.top = `${yy}px`;
+    fab.classList.toggle('is-left', side === 'l');
+    return yy;
+  }
+  function syncFab() {
+    const el = pageEl();
+    const fab = fabEl();
+    if (!el || !fab || drag) return;
+    const on = !!(Battle.resumable && Battle.resumable()) && !(window.Ludo && Ludo.playing());
+    fab.hidden = !on;
+    if (!on) return;
+    fab.querySelector('small').textContent = Battle.liveText();
+    if (!el.classList.contains('is-active') && App.top() !== 'play') return;
+    const pos = Store.s.liveFab || {};
+    placeFab(el, fab, pos.side === 'l' ? 'l' : 'r', pos.y, false);
+  }
+  document.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const fab = fabEl();
+    const el = pageEl();
+    if (!fab || !el) return;
+    const b = fabBox(el, fab);
+    const dx = (e.clientX - drag.sx) / b.k;
+    const dy = (e.clientY - drag.sy) / b.k;
+    if (!drag.moved && Math.hypot(dx, dy) < DRAG_MIN) return;
+    drag.moved = true;
+    fab.classList.add('is-drag');
+    fab.classList.remove('is-smooth');
+    fab.style.left = `${clampN(drag.x0 + dx, b.minX, b.maxX)}px`;
+    fab.style.top = `${clampN(drag.y0 + dy, b.top, b.bottom)}px`;
+  });
+  function endDrag() {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    const fab = fabEl();
+    const el = pageEl();
+    if (!fab || !el) return;
+    fab.classList.remove('is-drag');
+    if (!d.moved) return;
+    dragged = true;
+    setTimeout(() => { dragged = false; }, 60);
+    const b = fabBox(el, fab);
+    const cx = fab.offsetLeft + b.w / 2;
+    const side = cx < b.W / 2 ? 'l' : 'r';
+    const y = placeFab(el, fab, side, fab.offsetTop, true);
+    Store.setLiveFab(side, y);
+  }
+  document.addEventListener('pointerup', endDrag);
+  document.addEventListener('pointercancel', endDrag);
+  function bindFab(el) {
+    const fab = el.querySelector('.live-fab');
+    if (!fab) return;
+    fab.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      drag = { sx: e.clientX, sy: e.clientY, x0: fab.offsetLeft, y0: fab.offsetTop, moved: false };
+    });
+    fab.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (dragged) return;
+      Battle.resume();
+    });
+  }
+  /** 有一局没打完时，首页的开局入口不开新局 */
+  function liveBusy() {
+    if (Battle.resumable && Battle.resumable()) { UI.toast('你有一局正在进行，先回到对局'); return true; }
+    return false;
+  }
   /** 好友上下线、加好友等变化后，只替换和好友玩卡片的底部一行和翻倍小标（不闪烁） */
   function refreshTiles() {
     const el = pageEl();
@@ -105,10 +198,11 @@
     if (d) d.textContent = Store.s.friends.length ? '选入场金币' : '约朋友来下一局';
     const b = el.querySelector('.hm-dbl');
     if (b) b.hidden = !doubleOn();
+    syncFab();
   }
   Store.on(refreshTiles);
   setInterval(() => { if (App.top() === 'play') refreshTiles(); }, 5000);
-  Channel.stakes = () => Battle.select();
+  Channel.stakes = () => { if (!liveBusy()) Battle.select(); };
   /* ================= 好友房入口（4.5 和好友玩卡片 → 4.16） ================= */
   /** 选入场金币弹层（和好友玩）：四档底注，金币不够的档加“金币不足”角标，点了弹金币不足 */
   function pickRoomStake() {
@@ -138,6 +232,7 @@
     });
   }
   async function playWithFriend() {
+    if (liveBusy()) return;
     if (!Store.s.friends.length) { noFriends(); return; }
     // 金币连最低一档都不够：不打开选好友弹层，直接弹金币不足“好友房最低底注…”
     if (Store.s.coins < D.stakes[0].bet) { Shop.lack({ need: D.stakes[0].bet, where: '好友房最低' }); return; }
@@ -157,7 +252,7 @@
         <button class="nf-op" data-act="invite"><span class="nf-op-ic">${UI.ic('share', 18)}</span><span class="row-main"><b>邀请朋友来 Soulgame</b><span>发链接给朋友，下载后就能一起玩</span></span>${UI.ic('right', 16)}</button>
       </div>`,
       acts: {
-        play: () => { c.close(); Battle.quick(pickStake().id); }, // 按场次自动选择开局，金币不足时 Battle.quick 内部弹 Shop.lack
+        play: () => { c.close(); if (!liveBusy()) Battle.quick(pickStake().id); }, // 按场次自动选择开局，金币不足时 Battle.quick 内部弹 Shop.lack
         add: () => { c.close(); App.go('addfriend'); },
         invite: () => { c.close(); UI.share({ title: '邀请朋友', text: `来 Soulgame 和我一起玩 Ludo！我的ID是${Store.s.user.uid}` }); },
       },
@@ -215,7 +310,7 @@
     if (!s.tips.sign && s.cnt.all.games > 0) {
       await coach(el.querySelector('.lobby-sign'), '每天签到、做任务，免费领金币，第7天有大奖！', 'sign');
     } else if (!s.tips.play && s.cnt.all.games === 0) {
-      if (await coach(el.querySelector('.hm-tile.is-quick'), '点这里马上开一局，赢家拿走奖池。先从新手场试试！', 'play')) Battle.select();
+      if (await coach(el.querySelector('.hm-tile.is-quick'), '点这里马上开一局，赢家拿走奖池。先从新手场试试！', 'play')) { if (!liveBusy()) Battle.select(); }
     }
   }
   /* ================= 4.8 退出挽留 ================= */
@@ -237,6 +332,7 @@
       buttons,
     });
     if (k === 'play') {
+      if (liveBusy()) return;
       // 获得奖池翻倍（当天有效，每天 1 次），马上按场次自动选择开始快速开始；金币不够时弹金币不足，翻倍保留
       Store.s.doubleNext = true;
       Store.s.doubleDay = Store.s.day;
@@ -294,7 +390,10 @@
           ${modes()}
           <i class="hm-foot" aria-hidden="true"></i>
         </div>
-        ${UI.tabbar('play')}`;
+        ${UI.tabbar('play')}
+        <button class="live-fab" hidden aria-label="继续游戏"><span class="lf-ic"><img src="${D.game.ludo.icon}" alt=""></span><span class="lf-tx"><b>继续游戏</b><small></small></span></button>`;
+      bindFab(el);
+      syncFab();
     },
     async shown(el) {
       refreshTiles();
@@ -312,9 +411,9 @@
       return false;
     },
     act: {
-      quick: () => Battle.select(),
-      local: () => Battle.local(),
-      stakes: () => Battle.select(),
+      quick: () => { if (!liveBusy()) Battle.select(); },
+      local: () => { if (!liveBusy()) Battle.local(); },
+      stakes: () => { if (!liveBusy()) Battle.select(); },
       friends: () => playWithFriend(),
       howto: () => Battle.howto(D.GAME, { manual: true }),
     },

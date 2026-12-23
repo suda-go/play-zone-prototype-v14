@@ -148,6 +148,7 @@
     prize, gainOf, pool, nOf, setN, SEAT, winners, startFriendRoom, rematch,
     lastResult: null, // 最近一局的结算 { mode, stake, players, rank, gain, opponents }
     playing: () => !!G, // 有一局正在进行
+    resume, // 首页“继续游戏”悬浮按钮调用（意外退出后按快照回到对局）
     inMatch: () => ['lmatch', 'lgame', 'lresult'].includes(App.top()), // 匹配、对局、结算页：好友邀请、系统通知不弹，邀请进私聊
 
     // 自动化验证用（只读状态和触发对手发言），正式产品没有
@@ -362,6 +363,48 @@
     if (G.unwatch) G.unwatch();
     G = null;
   }
+  /* ---------- 1.1 对局意外退出恢复：快照存在 Store.s.live ----------
+   * 字段：v, mode(quick/room), n, stake, bet, roomId, id, rematch, double, turn(轮到的座位号), turnLeft(当前回合剩余毫秒),
+   *       elapsed(已用秒), sent(已发表情数), at(最后一次保存的时间戳), seats[{seat,uid,name,avatar,bot,me,rank,home,quit,off,auto}]
+   * 保存时机：开局、座位状态变化、换回合、页面隐藏 / 关闭；结束（结算、认输、退出确认、剩一人获胜）时清除。本地对战不存。 */
+  const TURN_MS = 4500; // 演示里每隔多久轮到下一位
+  const AWAY_MAX = 2 * 60 * 1000; // 离开超过 2 分钟：系统托管打完
+  let BOOT = false; // 刚打开 / 刷新页面的那一刻（这时路由停在 #lgame，内存里没有 G）
+  App.onInit(() => { BOOT = true; setTimeout(() => { BOOT = false; }, 0); });
+  function snapLive() {
+    const p = G.p;
+    return {
+      v: 1, mode: p.mode, n: G.n, stake: p.stake || '', bet: p.bet || 0, roomId: p.roomId || '', id: G.id, rematch: p.rematch ? 1 : 0, double: p.double ? 1 : 0,
+      turn: G.turn, turnLeft: Math.max(300, TURN_MS - (Date.now() - (G.turnAt || Date.now()))),
+      elapsed: Math.round((Date.now() - G.t0) / 1000), sent: G.sentN, at: Date.now(),
+      seats: G.seats.map((s) => ({ seat: s.seat, uid: s.uid, name: s.name, avatar: s.avatar, bot: s.bot, me: s.me, rank: s.rank, home: s.home, quit: s.quit, off: s.off, auto: s.auto })),
+    };
+  }
+  function saveLive() {
+    if (!G || G.p.mode === 'local' || G.ending || G.frozen) return;
+    Store.setLive(snapLive());
+  }
+  addEventListener('pagehide', saveLive);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveLive(); });
+  /** 停掉计时但不清快照（模拟意外退出用）：之后不再覆盖保存时间 */
+  function suspend() {
+    clearInterval(G.turnTimer);
+    G.timers.forEach(clearTimeout);
+    G.timers = [];
+    G.frozen = true;
+  }
+  const hasLive = () => !!(Store.s.live && Store.s.live.v === 1 && Store.s.live.seats && Store.s.live.seats.length);
+  /** 首页“继续游戏”：按快照回到对局页（离开超过 2 分钟由对局页弹托管提示并结算） */
+  function resume() {
+    if (!hasLive() || G) return false;
+    const l = Store.s.live;
+    const players = l.seats.filter((x) => !x.me).map((x) => ({ seat: x.seat, uid: x.uid, bot: x.bot, name: x.name, avatar: x.avatar }));
+    const p = { n: l.n, mode: l.mode, stake: l.stake, bet: l.bet, roomId: l.roomId, id: l.id, rematch: l.rematch, double: l.double, players, resume: 1, away: Date.now() - (l.at || Date.now()) };
+    App.whenIdle(() => App.go('lgame', p, { anim: 'fade' }));
+    return true;
+  }
+  const modeText = (l) => (l.mode === 'room' ? '好友房' : `${l.n} 人场 · ${stOf(l).name}`);
+  Object.assign(window.Battle, { resumable: hasLive, resume, liveText: () => (hasLive() ? modeText(Store.s.live) : '') });
   const avSrc = (s) => s.avatar;
   function mkSeats(p) {
     const local = p.mode === 'local';
@@ -401,6 +444,7 @@
     el.querySelector('.lu-tag').classList.toggle('is-auto', !!s.auto && !s.quit && !s.off);
     const plus = el.querySelector('.lu-plus');
     if (plus) plus.hidden = !(G.p.mode !== 'local' && !s.me && !s.bot && Battle.friendState(s.uid) === 'none');
+    saveLive();
   }
   function tip(text) {
     const t = G.el.querySelector('.lgm-tip');
@@ -409,6 +453,8 @@
   const active = () => G.seats.filter((s) => !s.rank && !s.quit);
   function setTurn(s) {
     G.turn = s ? s.seat : -1;
+    G.turnAt = Date.now();
+    saveLive();
     G.el.querySelectorAll('.lu-seat').forEach((e) => e.classList.remove('is-turn'));
     if (s && s.me) closePanel(); // 轮到自己：面板自动收起，不提示
     barState();
@@ -431,8 +477,8 @@
   function finalRows() {
     const ranked = G.seats.filter((s) => s.rank).sort((a, b) => a.rank - b.rank);
     let r = lastRank(G.seats);
-    const rest = G.seats.filter((s) => !s.rank && !s.quit).map((s) => ({ s, h: Math.floor(Math.random() * 4) })).sort((a, b) => b.h - a.h);
-    rest.forEach((x) => { r += 1; x.s.rank = r; x.s.home = x.h; });
+    const rest = G.seats.filter((s) => !s.rank && !s.quit).map((s) => ({ s, h: G.meLast && s.me ? -1 : Math.floor(Math.random() * 4) })).sort((a, b) => b.h - a.h);
+    rest.forEach((x) => { r += 1; x.s.rank = r; x.s.home = Math.max(0, x.h); });
     G.seats.filter((s) => s.quit).forEach((s) => { r += 1; s.rank = r; });
     return [...ranked, ...rest.map((x) => x.s), ...G.seats.filter((s) => s.quit)].filter((s, i, a) => a.indexOf(s) === i);
   }
@@ -451,6 +497,7 @@
     if (!G) return;
     const p = G.p;
     G.ending = true;
+    Store.clearLive();
     barState();
     closeOverlays();
     const me = G.seats.find((s) => s.me);
@@ -505,6 +552,7 @@
   function endAfter() {
     clearInterval(G.turnTimer);
     G.ending = true;
+    Store.clearLive();
     setTurn(null);
     closeOverlays();
     barState();
@@ -702,13 +750,49 @@
       buttons: [{ label: '知道了', key: 'ok' }],
     });
   }
+  /** 离开超过 2 分钟：系统托管打完，弹提示后直接结算（自己排在没到家的玩家最后） */
+  async function trustee() {
+    const g = G;
+    g.p.resume = 0;
+    await UI.dialog({ img: `${IMG}brand/mascot-sad.png`, title: '你离开了一会儿', text: '你离开了一会儿，系统帮你托管了这一局', x: false, maskClose: false, buttons: [{ label: '知道了', key: 'ok' }] });
+    if (G !== g) return;
+    const me = g.seats.find((s) => s.me);
+    if (me) { me.auto = true; refreshSeat(me); }
+    Store.clearLive();
+    endAfter();
+  }
+  /** 演示：模拟意外退出 / 离开 3 分钟：直接回首页，不结算、不退底注、不认输，快照保留 */
+  function demoLeave(minutes) {
+    if (!G || G.ending || G.p.mode === 'local') return;
+    saveLive();
+    suspend();
+    if (minutes && Store.s.live) { Store.s.live.at = Date.now() - minutes * 60 * 1000; Store.save(); }
+    UI.closeAll();
+    App.backTo('play', { anim: 'fade' });
+  }
   App.page('lgame', {
     render(el, p) {
       stopGame();
+      // 刷新 / 重新打开 app 时路由停在 #lgame、内存里没有对局：回首页（有快照就显示“继续游戏”悬浮按钮）
+      if (BOOT || (p.resume && !hasLive())) {
+        el.innerHTML = '';
+        setTimeout(() => { if (App.top() === 'lgame') App.root('play', {}, { anim: 'none' }); }, 0);
+        return;
+      }
       const local = p.mode === 'local';
       const st = local ? null : stOf(p);
+      const L = p.resume ? Store.s.live : null;
       G = { p, n: p.n, el, seats: [], timers: [], turn: -1, turnTimer: 0, ending: false, id: p.id || matchId(), t0: Date.now(), tab: 'emoji', lastSend: 0, sentN: 0, dmLive: 0, dmQ: [] };
       G.seats = mkSeats(p);
+      if (L) {
+        // 从快照恢复：座位、名次、到家数、退出 / 离线 / 托管、已用时间、发言数
+        G.seats.forEach((s) => { const q = L.seats.find((x) => x.seat === s.seat); if (q) Object.assign(s, { rank: q.rank, home: q.home, quit: q.quit, off: q.off, auto: q.auto, bot: q.bot, name: q.name, avatar: q.avatar }); });
+        G.t0 = Date.now() - (L.elapsed || 0) * 1000;
+        G.sentN = L.sent || 0;
+        G.resumeTurn = L.turn;
+        G.resumeLeft = L.turnLeft || TURN_MS;
+        if (p.away > AWAY_MAX) { G.ending = true; G.meLast = true; } // 离开太久：托管打完，不再保存快照
+      }
       el.innerHTML = `
         <div class="lg-bg"><i></i></div>
         <header class="lgm-top safe-top">
@@ -745,7 +829,8 @@
             <button data-act="doff">某位玩家离线/恢复</button>
             <button data-act="dquit">某位玩家退出</button>
           </div>
-          ${local ? '' : `<div class="lgm-demo-bt is-rank"><i>直接结算：</i>${Array.from({ length: p.n }, (_, i) => `<button data-act="djump" data-r="${i + 1}">第${i + 1}名</button>`).join('')}</div>`}
+          ${local ? '' : `<div class="lgm-demo-bt is-rank"><i>直接结算：</i>${Array.from({ length: p.n }, (_, i) => `<button data-act="djump" data-r="${i + 1}">第${i + 1}名</button>`).join('')}</div>
+          <div class="lgm-demo-bt"><button data-act="dleave">模拟意外退出</button><button data-act="dleave3">模拟离开 3 分钟</button></div>`}
         </div>`;
       if (local) el.querySelector('[data-act="dauto"]').style.visibility = 'hidden';
       G.seats.forEach(refreshSeat);
@@ -756,15 +841,19 @@
       if (G.p.mode !== 'local') G.seats.filter((x) => !x.me && !x.bot && !Store.isBlocked(x.uid)).forEach((x) => Store.addRecent(x.uid));
       G.unwatch = Battle.watchFriend(() => { if (G) G.seats.forEach(refreshSeat); });
       G.seats.forEach(refreshSeat);
+      const resumed = !!G.p.resume;
+      if (resumed && G.p.away > AWAY_MAX) { trustee(); return; }
       startChat();
-      const first = UI.pick(G.seats);
-      setTurn(first);
-      if (G.p.mode === 'quick') {
-        G.el.style.setProperty('--turn', `${TURN_SEC}s`);
-        G.turnTimer = setInterval(() => { if (G && !G.ending) rotate(); }, 4500);
-      } else {
-        G.turnTimer = setInterval(() => { if (G && !G.ending) rotate(); }, 4500);
-      }
+      const left = resumed ? active().find((s) => s.seat === G.resumeTurn) : null;
+      setTurn(left || (resumed ? UI.pick(active()) : UI.pick(G.seats)));
+      if (G.p.mode === 'quick') G.el.style.setProperty('--turn', `${TURN_SEC}s`);
+      const loop = () => { G.turnTimer = setInterval(() => { if (G && !G.ending) rotate(); }, TURN_MS); };
+      if (resumed) {
+        // 倒计时从快照恢复：先走完这一回合剩下的时间，再每隔一个回合换人
+        G.timers.push(setTimeout(() => { if (!G || G.ending) return; rotate(); loop(); }, G.resumeLeft));
+        G.p.resume = 0;
+        UI.toast('已回到对局');
+      } else loop();
     },
     leave: () => stopGame(),
     back() {
@@ -800,6 +889,8 @@
       doff: () => G && demoOffline(),
       dquit: () => G && demoQuit(),
       djump: (el) => G && demoJump(+el.dataset.r),
+      dleave: () => demoLeave(0),
+      dleave3: () => demoLeave(3),
     },
   });
   /* ================= 结算页 ================= */
