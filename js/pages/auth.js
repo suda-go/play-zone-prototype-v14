@@ -497,12 +497,11 @@
           <img class="lg-art" src="${IMG}brand/blobs-vs.png" alt="">
           <p class="lg-online"><i class="live-dot"></i>超过1000人正在一起玩游戏</p>
         </div>
+        <button class="lg-scn is-top" data-act="scn">演示 · 风控：${Risk.SCN[Risk.s.scn]}</button>
         <div class="lg-panel">
-          <button class="btn btn-orange btn-lg btn-block lg-start" data-act="guest">${UI.ic('play', 20)}开始游戏</button>
-          <p class="lg-or"><span>或使用账号登录，换手机也不丢进度</span></p>
           <div class="lg-btns">${btnsHtml()}</div>
-          <p class="lg-terms">点击即表示你同意<button data-act="terms">《用户协议》</button>和<button data-act="privacy">《隐私政策》</button></p>
-          <button class="lg-scn" data-act="scn">演示 · 风控场景：${Risk.SCN[Risk.s.scn]}</button>
+          <button class="lg-guest lg-start" data-act="guest">${UI.ic('user', 17)}游客模式，直接进入${UI.ic('right', 16)}</button>
+          <p class="lg-terms">登录即表示你同意<button data-act="terms">《用户协议》</button>和<button data-act="privacy">《隐私政策》</button></p>
         </div>`;
     },
     // 登录页是未登录状态的根页面：返回键退出 app
@@ -539,7 +538,7 @@
     flow = false;
     if (res === 'stop') {
       const b2 = document.querySelector('.page[data-page="login"] .lg-start');
-      if (b2) { b2.disabled = false; b2.innerHTML = `${UI.ic('play', 20)}开始游戏`; }
+      if (b2) { b2.disabled = false; b2.innerHTML = `${UI.ic('user', 17)}游客模式，直接进入${UI.ic('right', 16)}`; }
       return;
     }
     enter(idGuest(), { isNew, restricted: res === 'restricted' });

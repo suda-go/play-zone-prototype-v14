@@ -8,8 +8,6 @@
 .hm-tile.is-local.is-wide .hm-free { margin-top: auto; }
 
 /* 登录页：一个“开始游戏”按钮 */
-.lg-panel .lg-start { height: 54px; border-radius: 27px; font-size: 18px; gap: 8px; }
-.lg-panel .lg-start .gg-spin { width: 18px; height: 18px; }
 .lg-panel .lg-terms { margin-top: 14px; }
 
 /* 我的页：没有签名一行，资料卡紧凑一点 */

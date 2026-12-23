@@ -154,14 +154,14 @@
 .dv-next .gg-spin { margin-right: 2px; }
 .del-wait { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px 6px; font-size: 15px; font-weight: 700; }
 
-/* ---------- 1.1 登录页：开始游戏 + 分隔提示 + 四个登录按钮 ---------- */
-.lg-panel { padding: 20px 22px calc(var(--home-h) + 10px); }
-.lg-panel .lg-or { display: flex; align-items: center; gap: 10px; margin: 14px 0 12px; font-size: 11.5px; color: var(--text-3); text-align: center; }
-.lg-panel .lg-or::before, .lg-panel .lg-or::after { content: ''; flex: 1; height: 1px; background: #e4e7f0; }
-.lg-panel .lg-btns { gap: 10px; }
-.lg-panel .lg-btn { height: 46px; font-size: 15px; }
-.lg-panel .lg-terms { margin-top: 12px; }
-.lg-panel .lg-scn { margin-top: 8px; }
+/* ---------- 1.1 登录页：沿用 v6 的版式——社交登录按钮 + 游客入口（弱化的文字行） ---------- */
+.lg-panel { padding: 22px 22px calc(var(--home-h) + 12px); }
+.lg-panel .lg-btns { gap: 11px; }
+.lg-panel .lg-btn { height: 49px; font-size: 15.5px; }
+.lg-panel .lg-guest { margin-top: 4px; }
+.lg-panel .lg-terms { margin-top: 2px; }
+/* 演示用的风控场景入口：放在右上角，不占面板的位置 */
+.page[data-page="login"] .lg-scn.is-top { position: absolute; z-index: 4; top: calc(var(--status-h) + 8px); right: 14px; display: block; margin: 0; padding: 4px 10px; border: 1px dashed rgba(255, 255, 255, .45); border-radius: 13px; background: rgba(255, 255, 255, .12); font-size: 11px; color: rgba(255, 255, 255, .85); }
 /* 授权页里的演示开关：切换这次授权的结果 */
 .au-demo { display: block; margin: 12px auto 4px; padding: 4px 10px; border: 1px dashed rgba(120, 130, 170, .5); border-radius: 12px; font-size: 11px; color: #8a8fa6; }
 .em-help { margin: -6px 2px 12px; font-size: 12px; line-height: 1.5; color: var(--text-3); }
