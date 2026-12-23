@@ -517,10 +517,21 @@
   }
   function chatBarHtml() {
     if (muted()) return '<button class="rm-muted" data-act="mutedTip">你正在被禁言，暂时不能发送消息</button>';
-    return `<div class="hscroll rm-phrases">${PHRASES.map((t) => `<button class="rm-ph" data-act="phrase" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-      <form class="rm-input" onsubmit="return false"><input class="rm-in" maxlength="60" placeholder="说点什么…" enterkeyhint="send"><button type="button" class="rm-send" data-act="send" aria-label="发送">${UI.ic('send', 18)}</button></form>`;
+    // 房间聊天不能自由输入文字，只能发预设短语；“更多”打开和私聊相同的预设文案面板
+    return `<div class="hscroll rm-phrases">${PHRASES.map((t) => `<button class="rm-ph" data-act="phrase" data-t="${esc(t)}">${esc(t)}</button>`).join('')}<button class="rm-ph is-more" data-act="morePh">更多</button></div>`;
   }
-  /** 局部刷新，不打断输入框和聊天滚动 */
+  /** 发一条预设短语：被禁言不能发，每 gap 毫秒最多一条 */
+  function sendPreset(text) {
+    const r = cur();
+    if (!r || !text) return;
+    if (muted()) { UI.toast('你正在被禁言，暂时不能发送消息'); return; }
+    const now = Date.now();
+    if (now - state(r.id).last < cfg.gap) { UI.toast('发得太快了，歇一会儿吧'); return; }
+    state(r.id).last = now;
+    say(r, 'me', text);
+    reply(r);
+  }
+  /** 局部刷新，不打断聊天滚动 */
   function paint(r) {
     const el = pageEl();
     if (!el || curRoom() !== r.id || !el.querySelector('.rm-seats-box')) return;
@@ -569,8 +580,6 @@
         <div class="rm-foot">${footHtml(r, st)}</div>`;
       const box = el.querySelector('.rm-msgs');
       requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
-      const input = el.querySelector('.rm-in');
-      if (input) input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); el.querySelector('.rm-send').click(); } });
       if (!el._lp) {
         // 长按对方的消息：举报
         el._lp = 1;
@@ -620,25 +629,14 @@
         if (uid) invite(r, uid);
       },
       peek: (el) => App.go('profile', { uid: el.dataset.uid }), // 举报和拉黑在玩家主页的“更多”里
-      phrase: (el) => {
-        const r = cur();
+      phrase: (el) => sendPreset(el.dataset.t),
+      morePh: () => {
         if (muted()) { UI.toast('你正在被禁言，暂时不能发送消息'); return; }
-        say(r, 'me', el.dataset.t);
-        reply(r);
-      },
-      send: () => {
-        const r = cur();
-        const input = pageEl().querySelector('.rm-in');
-        if (!input) return;
-        const text = input.value.trim();
-        if (!text) return;
-        if (muted()) { UI.toast('你正在被禁言，暂时不能发送消息'); return; }
-        const now = Date.now();
-        if (now - state(r.id).last < cfg.gap) { UI.toast('发得太快了，歇一会儿吧'); return; }
-        state(r.id).last = now;
-        input.value = '';
-        say(r, 'me', censor(text));
-        reply(r);
+        const ctl = UI.sheet({
+          title: '选一句话发送',
+          html: D.dmPresets.map((g) => `<div class="dm-pg"><h4>${esc(g.title)}</h4><div class="dm-pl">${g.items.map((t) => `<button class="dm-pi" data-act="pick" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`).join(''),
+          acts: { pick: (el) => { ctl.close(); sendPreset(el.dataset.t); } },
+        });
       },
       mutedTip: () => UI.toast('你正在被禁言，暂时不能发送消息'),
       /* 演示区 */

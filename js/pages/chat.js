@@ -519,7 +519,7 @@
           : '<button class="btn btn-primary btn-sm" data-act="barAdd">加好友</button>';
       return `<div class="dm-nf"><span>你们已经不是好友了，加好友后才能聊天</span>${btn}</div>`;
     }
-    if (muted()) return '<button class="dm-ro dm-lock" data-act="muteInfo">你的聊天功能暂时被限制</button>';
+    if (muted()) return '<button class="dm-ro dm-lock" data-act="muteInfo">你正在被禁言，暂时不能发送消息</button>';
     return `<div class="dm-emoji" hidden>${EMOJI.map((e) => `<button data-act="emoji" data-e="${e}">${e}</button>`).join('')}</div>
       <div class="dm-bar">
         <button type="button" class="icon-btn dm-game" data-act="game" aria-label="发送游戏邀请">${UI.ic('gamepad', 22)}</button>
@@ -567,7 +567,7 @@
   function sendText(id, text) {
     const c = S().chats[id];
     if (!c || c.type !== 'dm' || !text) return;
-    if (muted()) { UI.toast('你的聊天功能暂时被限制'); return; }
+    if (muted()) { UI.toast('你正在被禁言，暂时不能发送消息'); return; }
     const now = Date.now();
     while (sentTimes.length && now - sentTimes[0] > 60000) sentTimes.shift();
     if (sentTimes.length >= 20) { UI.toast('发得太快了，请稍后再试'); return; }
@@ -644,7 +644,7 @@
         const c = S().chats[id];
         if (!c || c.type !== 'dm') return;
         if (blockedDm()) return;
-        if (muted()) { UI.toast('你的聊天功能暂时被限制'); return; }
+        if (muted()) { UI.toast('你正在被禁言，暂时不能发送消息'); return; }
         const ctl = UI.sheet({
           title: '选一句话发送',
           html: D.dmPresets.map((g) => `<div class="dm-pg"><h4>${esc(g.title)}</h4><div class="dm-pl">${g.items.map((t) => `<button class="dm-pi" data-act="pick" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`).join(''),

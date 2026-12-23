@@ -308,7 +308,7 @@
     if (!s.welcome) await welcome();
     if (App.top() !== 'play' || UI.hasOverlay()) return; // 用户操作优先：本次不出，下次回首页再检查
     if (!s.tips.sign && s.cnt.all.games > 0) {
-      await coach(el.querySelector('.lobby-sign'), '每天签到、做任务，免费领金币，第7天有大奖！', 'sign');
+      await coach(el.querySelector('.lobby-sign'), '今天的签到奖励可以领啦！点这里签到', 'sign');
     } else if (!s.tips.play && s.cnt.all.games === 0) {
       if (await coach(el.querySelector('.hm-tile.is-quick'), '点这里马上开一局，赢家拿走奖池。先从新手场试试！', 'play')) { if (!liveBusy()) Battle.select(); }
     }

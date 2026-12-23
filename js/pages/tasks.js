@@ -2,7 +2,7 @@
  * 1.1 任务中心（需求文档 4.17 签到、4.18 任务、4.19 神秘任务与 7 天大宝箱）：
  * 顶部 7 日签到，下面是连续 7 天、神秘任务、新手/每日/每周/限时任务
  * 对外：window.Tasks
- *   go(target)            “去完成”的跳转（c4 回首页、addfriend、shop、share、friends、recent；不认识的回首页）
+ *   go(target)            “去完成”的跳转（c4 回首页、addfriend、shop、friends、recent；不认识的回首页）
  *   claim(id, fromEl)     原地领取一个任务（结算页用）：到账、飞金币、连续 7 天提示
  *   streakToast(before)   领完最后一个每日任务时的提示
  */
@@ -17,7 +17,6 @@
     switch (target) {
       case 'addfriend': case 'recent': App.go('addfriend'); break;
       case 'shop': App.go('shop'); break;
-      case 'share': UI.share({ title: '分享 Soulgame', text: '快来 Soulgame 和我一起玩四子棋！', onShared: () => App.refresh('tasks') }); break;
       case 'friends': App.tab('chat', { seg: 'friends' }); break; // 没有好友时好友列表里有添加好友的引导
       default: App.tab('play'); // c4（对局类任务）和不认识的目标：回到首页，用户自己点“开始游戏”
     }
@@ -26,12 +25,14 @@
   function signCard() {
     const s = Store.s;
     const can = Store.canSign();
+    const signedToday = s.sign.last === s.day;
+    const pending = !signedToday && s.sign.count < 7; // 今天这格还没领（不管有没有打完一局）
     const cell = (i) => {
       const r = Store.signShown(i); // 已领的天显示当时实际到账的数
-      const st = i < s.sign.count ? 'is-done' : i === s.sign.count ? (can ? 'is-today' : 'is-next') : '';
+      const st = i < s.sign.count ? 'is-done' : i === s.sign.count ? (pending ? 'is-today' : 'is-next') : '';
       const it = UI.items(r);
       const main = it[0];
-      const label = i < s.sign.count ? '已领取' : i === s.sign.count ? (can ? '今天' : '明天') : `第${i + 1}天`;
+      const label = i < s.sign.count ? '已领取' : i === s.sign.count ? (pending ? '今天' : '明天') : `第${i + 1}天`;
       if (i === 6) {
         return `<button class="sign-day sign-big ${st}" data-act="sign" data-i="6">
           <span class="sign-d">第7天 · 大奖</span>
@@ -50,7 +51,11 @@
     return `<div class="tk-sign card">
       <div class="tk-sign-hd"><h2>7日签到</h2><span>已签到${s.sign.count}/7天</span></div>
       <div class="sign-grid">${[0, 1, 2, 3, 4, 5, 6].map(cell).join('')}</div>
-      <button class="btn ${can ? 'btn-orange' : 'is-disabled'} btn-lg btn-block tk-sign-btn" data-act="sign">${can ? `签到 · 第${s.sign.count + 1}天` : s.sign.count >= 7 ? '7天奖励已全部领取🎉' : '今日已签到 · 明天再来'}</button>
+      ${can ? `<button class="btn btn-orange btn-lg btn-block tk-sign-btn" data-act="sign">签到 · 第${s.sign.count + 1}天</button>`
+    : signedToday ? '<button class="btn is-disabled btn-lg btn-block tk-sign-btn" data-act="sign">今天已签到</button>'
+      : s.sign.count >= 7 ? '<button class="btn is-disabled btn-lg btn-block tk-sign-btn" data-act="sign">7天奖励已全部领取🎉</button>'
+        : `<button class="btn btn-orange btn-lg btn-block tk-sign-btn" data-act="signGo">去玩一局</button>
+      <p class="tk-sign-tip">今天玩一局游戏，就能签到领奖励</p>`}
     </div>`;
   }
   /* ---------- G1 连续 7 天 ---------- */
@@ -172,7 +177,8 @@
     act: {
       sign: async () => {
         if (!Store.canSign()) {
-          UI.toast(Store.s.sign.count >= 7 ? '7天奖励已全部领取！' : '今天已经签到过了，明天见！');
+          const done = Store.s.sign.last === Store.s.day;
+          UI.toast(Store.s.sign.count >= 7 ? '7天奖励已全部领取！' : done ? '今天已经签到过了，明天见！' : '今天玩一局游戏，就能签到领奖励');
           return;
         }
         const i = Store.s.sign.count;
@@ -183,6 +189,7 @@
         await UI.grant(r, `签到第${i + 1}天`, tile.querySelector('.sign-ic, .sign-gift'));
         App.refresh('tasks');
       },
+      signGo: () => go('c4'), // 去玩一局：关闭任务中心回到首页，不领奖
       go: (el) => go(el.dataset.goTo),
       claim: (el) => claimTask(el.dataset.id, el),
       reveal: (el) => {

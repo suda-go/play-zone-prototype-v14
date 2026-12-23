@@ -216,6 +216,9 @@
 .lr-pill.is-wait { background: rgba(255, 255, 255, .3); }
 .lr-tasks { margin-top: 14px; padding: 0 12px; border-radius: 18px; background: rgba(255, 255, 255, .96); color: var(--text); }
 .lr-tasks:empty { display: none; }
+.lr-sign { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding: 10px 12px; border-radius: 18px; background: rgba(255, 255, 255, .96); color: var(--text); }
+.lr-sign span { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13.5px; }
+.lr-sign b { font-weight: 800; }
 .lr-tasks-hd { display: flex; align-items: center; justify-content: space-between; padding: 12px 0 2px; }
 .lr-tasks-hd b { font-size: 15px; font-weight: 800; }
 .lr-task { display: flex; align-items: center; gap: 12px; padding: 9px 0; }

@@ -9,7 +9,7 @@
   const KEY = 'soulgame.v14';
   const subs = [];
   const clone = (o) => JSON.parse(JSON.stringify(o));
-  const zero = () => ({ games: 0, wins: 0, emojis: 0, shares: 0, invites: 0, seconds: 0, friendGames: 0, mates: 0 });
+  const zero = () => ({ games: 0, wins: 0, emojis: 0, invites: 0, seconds: 0, friendGames: 0, mates: 0 });
   const now = () => {
     const d = new Date();
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -292,7 +292,9 @@
   }
 
   /* ---------- 签到 ---------- */
-  const canSign = () => s.sign.last !== s.day && s.sign.count < 7;
+  // 1.1：玩一局游戏才算签到。signPlayedDay = 最近一次有效对局所在的 day（跨天自然失效）
+  const signPlayed = () => s.signPlayedDay === s.day;
+  const canSign = () => signPlayed() && s.sign.last !== s.day && s.sign.count < 7;
   function signReward(i) {
     const r = { ...D.signin[i] };
     if (r.frame && s.owned.frame.includes(r.frame)) { delete r.frame; r.coins = (r.coins || 0) + 300; }
@@ -615,6 +617,7 @@
   function countGame(o = {}) {
     if (o.taken != null && o.otherTaken != null && (o.taken < 3 || o.otherTaken < 3)) return false;
     count('games');
+    if (s.signPlayedDay !== s.day) s.signPlayedDay = s.day; // 当天第一次有效对局：解锁今天的签到
     if (o.win) count('wins');
     count('seconds', Math.max(0, Math.min(1800, Math.round(o.seconds || 0))));
     if (o.friend) count('friendGames');
@@ -623,14 +626,6 @@
   }
   /** 对局中发出 1 个表情或快捷语（发送成功才调；本地对战没有） */
   const countEmoji = () => count('emojis');
-  /** 一次分享成功（同一渠道 1 分钟内只算 1 次）；UI.share 里已经直接 count('shares')，自己做的分享入口才需要调这个 */
-  function countShare(channel = 'link') {
-    s.shareAt = s.shareAt || {};
-    if (Date.now() - (s.shareAt[channel] || 0) < 60000) return false;
-    s.shareAt[channel] = Date.now();
-    count('shares');
-    return true;
-  }
   /** 给好友发出 1 次房间邀请（发出就算；同一个房间同一个人只算一次） */
   function countInvite(roomId, uid) {
     s.inviteSeen = s.inviteSeen || {};
@@ -664,14 +659,14 @@
     rank, score, addRank,
     count,
     tasks, task, claim, claimable, mystery, revealMystery, claimMystery, openStreakChest, metricVal, today,
-    canSign, sign, signReward, signShown,
+    canSign, signPlayed, sign, signReward, signShown,
     catalog, owns, own, buy, equip, buyItem, canUse, ownedCount,
     isFriend, addFriend, request, decline, unfriend, addRecent, isBlocked, block, unblock,
     dm, post, read, unread, newGroup,
     room, createRoom, sit, leaveRoom,
     addMatch, checkBadges, badge,
     nextDay, dots, seedFriends,
-    countGame, countEmoji, countShare, countInvite, settleTasks,
+    countGame, countEmoji, countInvite, settleTasks,
     setLive, clearLive, setLiveFab,
     vipTier, perk, setVip, canVipDaily, vipDaily, AID, aidLeft, useAid, protectLeft, useProtect,
   };

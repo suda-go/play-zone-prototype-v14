@@ -93,10 +93,6 @@
 .rm-msg.is-me .rm-bub { border-radius: 14px 14px 4px 14px; }
 .rm-phrases { flex-shrink: 0; gap: 6px; padding: 4px 10px 6px; }
 .rm-ph { flex-shrink: 0; height: 28px; padding: 0 11px; border-radius: 14px; background: rgba(255, 255, 255, .14); font-size: 12px; font-weight: 600; white-space: nowrap; }
-.rm-input { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 4px 10px 8px; }
-.rm-in { flex: 1; height: 38px; padding: 0 14px; border-radius: 19px; background: rgba(255, 255, 255, .14); color: #fff; font-size: 14px; }
-.rm-in::placeholder { color: rgba(255, 255, 255, .5); }
-.rm-send { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--g-blue); color: #fff; }
 .rm-foot { position: relative; flex-shrink: 0; padding: 10px 16px calc(var(--home-h) + 10px); background: rgba(0, 0, 20, .4); }
 .rm-foot .btn-ghost { background: rgba(255, 255, 255, .16); color: #fff; }
 

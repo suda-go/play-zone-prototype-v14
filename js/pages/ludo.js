@@ -530,6 +530,7 @@
     // 任务计数：有效对局（打完、认输都算）、赢局、游玩时长；好友房局由 addMatch 里对好友计 friendGames；和机器人的局只计对局类任务
     const opps = seatsCopy.filter((s) => !s.me);
     const real = opps.filter((s) => !s.bot);
+    const signFirst = Store.s.signPlayedDay !== Store.s.day && Store.s.sign.last !== Store.s.day && Store.s.sign.count < 7; // 当天第一次有效对局
     if (Store.countGame) Store.countGame({ win, seconds: secs, friend: p.mode === 'room' || real.some((s) => Store.isFriend && Store.isFriend(s.uid)) });
     else { Store.count('games'); if (win) Store.count('wins'); if (secs > 0) Store.count('seconds', secs); }
     const top = real[0] || opps[0];
@@ -541,7 +542,7 @@
       Store.add('coins', gain, `${st.name} · ${p.n}人场 · ${rankName(myRank)}${myRank > 1 && p.n === 4 ? '（返还入场费）' : ''}`);
     }
     Ludo.lastResult = { mode: p.mode, stake: st.id, players: seatsCopy, rank: myRank, gain, opponents: opps };
-    App.replace('lresult', { roomId: p.roomId, n: p.n, mode: p.mode, stake: p.stake, bet: p.bet, id: mid, rows: seatsCopy, myRank, gain, net: gain - st.bet, quit: meQuit ? 1 : 0, doubled, win });
+    App.replace('lresult', { roomId: p.roomId, n: p.n, mode: p.mode, stake: p.stake, bet: p.bet, id: mid, rows: seatsCopy, myRank, gain, net: gain - st.bet, quit: meQuit ? 1 : 0, doubled, win, signFirst });
   }
   function checkEnd() {
     if (active().length === 0 || lastRank(G.seats) >= winners(G.n)) { endAfter(); return true; }
@@ -978,6 +979,7 @@
               ${rematchOpp(p) ? `<button class="lr-pill" data-act="rematch">${UI.ic('swords', 15)} 再战TA</button>` : ''}
               <button class="lr-pill" data-act="share">${UI.ic('share', 15)} 分享</button>
             </div>
+            ${p.signFirst && Store.canSign() ? `<div class="lr-sign"><span>${UI.ic('calendar', 18)}<b>今天的签到奖励可以领啦</b></span><button class="btn btn-orange btn-sm" data-go="tasks">去领取</button></div>` : ''}
             <div class="lr-tasks">${tasksHtml()}</div>
           </div>
         </div>`;

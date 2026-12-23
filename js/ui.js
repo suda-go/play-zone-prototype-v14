@@ -684,7 +684,6 @@
       ['telegram', 'Telegram', '#29a9eb', UI.ic('send', 20)],
     ];
     const done = (msg) => {
-      Store.count('shares');
       UI.toast(msg);
       opt.onShared?.();
     };
