@@ -39,6 +39,7 @@
       vip: false, firstPay: {},
       log: [],
       sign: { count: 0, last: 0 },
+      cfg: { signMinSec: 3 }, // 后台配置（风控）：签到要求这一局实际游玩至少几秒（旧存档没有这个字段时按 3 处理）
       cnt: { day: zero(), week: zero(), all: zero(), act: {} }, // act：每个限时任务活动期内的计数
       friendsAdded: 0, framesEquipped: 0,
       claimed: {},
@@ -646,10 +647,12 @@
    * 局数、赢的局数、时长（单局最多 30 分钟）、和好友的对局都在这里一次算好；之后再调 addMatch 不会重复算好友局。
    * 防刷门槛：taken 和 otherTaken 都给了且任一方少于 3 次时不计入（建议值）。
    */
+  const signMinSec = () => { const v = s.cfg && Number(s.cfg.signMinSec); return Number.isFinite(v) && v >= 0 ? v : 3; };
   function countGame(o = {}) {
     // 签到：只要出了结算（赢、输、认输、托管、超时判负）就算今天打完一局，不受下面“双方至少 3 次有效操作”的门槛限制
     signSync();
-    if (s.signPlayedDay !== s.day) s.signPlayedDay = s.day; // 当天第一次打完一局：达成，解锁今天的签到
+    // 风控：这一局实际游玩时长（不含匹配等待）要满 cfg.signMinSec 秒才算；不够只是不计签到，金币和任务照常
+    if (s.signPlayedDay !== s.day && Math.round(o.seconds || 0) >= signMinSec()) s.signPlayedDay = s.day; // 当天第一次满时长的一局：达成，解锁今天的签到
     // 任务计数仍受防刷门槛限制
     if (o.taken != null && o.otherTaken != null && (o.taken < 3 || o.otherTaken < 3)) { save(); return false; }
     count('games');
@@ -701,7 +704,7 @@
     room, createRoom, sit, leaveRoom,
     addMatch, checkBadges, badge,
     nextDay, dots, seedFriends,
-    countGame, countEmoji, countInvite, settleTasks,
+    countGame, signMinSec, countEmoji, countInvite, settleTasks,
     setLive, clearLive, setLiveFab,
     vipTier, perk, setVip, canVipDaily, vipDaily, AID, aidLeft, useAid, protectLeft, useProtect,
   };

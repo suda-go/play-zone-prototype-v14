@@ -456,6 +456,7 @@
             <button class="cell" data-act="skipBreak"><span class="cell-ic">${UI.ic('calendar', 20)}</span><span class="cell-main">跳过 1 天且今天没玩（演示断签）<small>今天没打完一局，直接到下一天：已签天数清零，进任务中心弹“签到已重置”</small></span>${UI.ic('right', 18, 'cell-arrow')}</button>
             <button class="cell" data-act="nextDayPlayed"><span class="cell-ic">${UI.ic('calendar', 20)}</span><span class="cell-main">跳到下一天（今天已玩过）<small>先算今天打完一局，再到下一天：连续签到不断（今天没领的奖励作废）</small></span>${UI.ic('right', 18, 'cell-arrow')}</button>
             <button class="cell" data-act="signPlayed"><span class="cell-ic">${UI.ic('calendar', 20)}</span><span class="cell-main">模拟今天已打完一局<small>${Store.signPlayed() ? '今天已算打完一局，可以去任务中心签到' : '不用真的打一局，直接解锁今天的签到'}</small></span>${UI.ic('right', 18, 'cell-arrow')}</button>
+            <button class="cell" data-act="signMin"><span class="cell-ic">${UI.ic('shield', 20)}</span><span class="cell-main">签到最短对局时长：${Store.signMinSec()} 秒<small>点击切换 0 / 3 / 10 / 30 秒；不够时长的对局不计入今天的签到（风控）</small></span>${UI.ic('right', 18, 'cell-arrow')}</button>
             <button class="cell" data-act="coins"><span class="cell-ic">${UI.cur('coins', 20)}</span><span class="cell-main">金币清零<small>用于演示“金币不足”和免费补助</small></span>${UI.ic('right', 18, 'cell-arrow')}</button>
             <button class="cell" data-act="aidReset"><span class="cell-ic">${UI.ic('gift', 20)}</span><span class="cell-main">重置今天的免费补助次数<small>${aid}</small></span>${UI.ic('right', 18, 'cell-arrow')}</button>
             <button class="cell" data-act="mute"><span class="cell-ic">${UI.ic('mute', 20)}</span><span class="cell-main">${muted ? '解除禁言' : '模拟禁言（1 天）'}<small>${muted ? `现在被禁言至 ${fmtMute(Store.s.mute.until)}` : '不能发聊天文字、不能改昵称和签名'}</small></span>${UI.ic('right', 18, 'cell-arrow')}</button>
@@ -530,6 +531,14 @@
         Store.emit('sign');
         App.refresh('settings');
         UI.toast('已模拟今天打完一局，可以去任务中心签到');
+      },
+      signMin: () => {
+        const seq = [0, 3, 10, 30];
+        const nx = seq[(seq.indexOf(Store.signMinSec()) + 1) % seq.length];
+        Store.s.cfg = Object.assign({}, Store.s.cfg, { signMinSec: nx });
+        Store.save();
+        App.refresh('settings');
+        UI.toast(`签到最短对局时长：${nx} 秒`);
       },
       coins: () => {
         if (Store.s.coins) Store.add('coins', -Store.s.coins, '系统调整');

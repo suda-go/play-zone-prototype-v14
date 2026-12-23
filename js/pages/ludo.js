@@ -504,7 +504,7 @@
     const rows = finalRows();
     const seatsCopy = rows.map((s) => ({ seat: s.seat, uid: s.uid, name: s.name, avatar: s.avatar, rank: s.rank, home: s.home, quit: s.quit, me: s.me, bot: s.bot }));
     const meQuit = !!(me && me.quit);
-    const secs = Math.round((Date.now() - G.t0) / 1000);
+    const secs = G.fixedSecs != null ? G.fixedSecs : Math.round((Date.now() - G.t0) / 1000); // 实际游玩秒数：从对局页开始到出结算，不含匹配等待
     const mid = G.id;
     stopGame();
     if (p.mode === 'local') {
@@ -530,9 +530,11 @@
     // 任务计数：有效对局（打完、认输都算）、赢局、游玩时长；好友房局由 addMatch 里对好友计 friendGames；和机器人的局只计对局类任务
     const opps = seatsCopy.filter((s) => !s.me);
     const real = opps.filter((s) => !s.bot);
+    const signWas = Store.signPlayed(); // 结算前今天是否已经达成签到
     const signFirst = Store.s.signPlayedDay !== Store.s.day && Store.s.sign.last !== Store.s.day && Store.s.sign.count < 7; // 当天第一次有效对局
     if (Store.countGame) Store.countGame({ win, seconds: secs, friend: p.mode === 'room' || real.some((s) => Store.isFriend && Store.isFriend(s.uid)) });
     else { Store.count('games'); if (win) Store.count('wins'); if (secs > 0) Store.count('seconds', secs); }
+    const signShort = !signWas && !Store.signPlayed(); // 今天还没达成，且这一局时长不够
     const top = real[0] || opps[0];
     // 机器人不进“最近一起玩”
     real.forEach((s) => { if (!Store.isBlocked(s.uid)) Store.addRecent(s.uid); });
@@ -542,7 +544,7 @@
       Store.add('coins', gain, `${st.name} · ${p.n}人场 · ${rankName(myRank)}${myRank > 1 && p.n === 4 ? '（返还入场费）' : ''}`);
     }
     Ludo.lastResult = { mode: p.mode, stake: st.id, players: seatsCopy, rank: myRank, gain, opponents: opps };
-    App.replace('lresult', { roomId: p.roomId, n: p.n, mode: p.mode, stake: p.stake, bet: p.bet, id: mid, rows: seatsCopy, myRank, gain, net: gain - st.bet, quit: meQuit ? 1 : 0, doubled, win, signFirst });
+    App.replace('lresult', { roomId: p.roomId, n: p.n, mode: p.mode, stake: p.stake, bet: p.bet, id: mid, rows: seatsCopy, myRank, gain, net: gain - st.bet, quit: meQuit ? 1 : 0, doubled, win, signFirst: signFirst && !signShort, signShort });
   }
   function checkEnd() {
     if (active().length === 0 || lastRank(G.seats) >= winners(G.n)) { endAfter(); return true; }
@@ -788,7 +790,8 @@
       if (L) {
         // 从快照恢复：座位、名次、到家数、退出 / 离线 / 托管、已用时间、发言数
         G.seats.forEach((s) => { const q = L.seats.find((x) => x.seat === s.seat); if (q) Object.assign(s, { rank: q.rank, home: q.home, quit: q.quit, off: q.off, auto: q.auto, bot: q.bot, name: q.name, avatar: q.avatar }); });
-        G.t0 = Date.now() - (L.elapsed || 0) * 1000;
+        G.t0 = Date.now() - (L.elapsed || 0) * 1000; // 已游玩时间接着算，离开的时间不计
+        if (p.away > AWAY_MAX) G.fixedSecs = L.elapsed || 0; // 托管结算：按离开前已游玩的秒数判断签到时长
         G.sentN = L.sent || 0;
         G.resumeTurn = L.turn;
         G.resumeLeft = L.turnLeft || TURN_MS;
@@ -980,6 +983,7 @@
               <button class="lr-pill" data-act="share">${UI.ic('share', 15)} 分享</button>
             </div>
             ${p.signFirst && Store.canSign() ? `<div class="lr-sign"><span>${UI.ic('calendar', 18)}<b>今天的签到奖励可以领啦</b></span><button class="btn btn-orange btn-sm" data-go="tasks">去领取</button></div>` : ''}
+            ${p.signShort ? '<p class="lr-signshort">这一局时间太短，不计入今天的签到</p>' : ''}
             <div class="lr-tasks">${tasksHtml()}</div>
           </div>
         </div>`;
